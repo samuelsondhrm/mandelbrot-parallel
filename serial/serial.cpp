@@ -1,9 +1,9 @@
-#include <iostream>
-#include <vector>
-#include <cmath>
 #include <chrono>
-#include <string>
+#include <cmath>
+#include <iostream>
 #include <opencv2/opencv.hpp>
+#include <string>
+#include <vector>
 
 using namespace std;
 
@@ -11,10 +11,10 @@ using namespace std;
 struct Image {
     int w, h, c;
     std::vector<unsigned char> p;
-    unsigned char* at(int x, int y) { return &p[(y * w + x) * c]; }
-    const unsigned char* at(int x, int y) const { return &p[(y * w + x) * c]; }
-    unsigned char& at(int x, int y, int ch) { return at(x, y)[ch]; }
-    const unsigned char& at(int x, int y, int ch) const { return at(x, y)[ch]; }
+    unsigned char *at(int x, int y) { return &p[(y * w + x) * c]; }
+    const unsigned char *at(int x, int y) const { return &p[(y * w + x) * c]; }
+    unsigned char &at(int x, int y, int ch) { return at(x, y)[ch]; }
+    const unsigned char &at(int x, int y, int ch) const { return at(x, y)[ch]; }
 };
 
 Image makeImage(int w, int h, int c, unsigned char fill = 0) {
@@ -24,12 +24,14 @@ Image makeImage(int w, int h, int c, unsigned char fill = 0) {
 // ini buat image save (jpg), ini mau di serial atau paralel gaadabedanya
 
 void saveJPG(const Image &img, const std::string &f) {
-    cv::Mat mat(img.h, img.w, CV_8UC3, const_cast<unsigned char*>(img.p.data()));
+    cv::Mat mat(img.h, img.w, CV_8UC3,
+                const_cast<unsigned char *>(img.p.data()));
     cv::imwrite(f, mat);
 }
 
 // ganti color palete sesuai dengan yang kalian mau
-inline void getColorPalete(double t, unsigned char& r, unsigned char& g, unsigned char& b) {
+inline void getColorPalete(double t, unsigned char &r, unsigned char &g,
+                           unsigned char &b) {
     if (t <= 0.15) {
         double ratio = t / 0.15;
         r = 255;
@@ -78,8 +80,8 @@ Image mandelbrot(int w, int h, int k, double cR, double cI, double vW) {
                 n = k;
             }
 
-            while (zr*zr + zi*zi <= 4.0 && n < k) {
-                double temp = zr*zr - zi*zi + cr;
+            while (zr * zr + zi * zi <= 4.0 && n < k) {
+                double temp = zr * zr - zi * zi + cr;
                 zi = 2.0 * zr * zi + ci;
                 zr = temp;
                 n++;
@@ -104,9 +106,10 @@ Image mandelbrot(int w, int h, int k, double cR, double cI, double vW) {
     return out;
 }
 
-int main(int argc,char*argv[]){
+int main(int argc, char *argv[]) {
     if (argc < 8) {
-        std::cerr << "Usage: ./serial <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>\n";
+        std::cerr << "Usage: ./serial <w> <h> <k> <cR> <cI> <vW> <output.jpg> "
+                     "> <output.txt>\n";
         return 1;
     }
 
@@ -123,17 +126,19 @@ int main(int argc,char*argv[]){
         return 1;
     }
 
-
-    auto t0 = std::chrono::high_resolution_clock::now();\
+    auto t0 = std::chrono::high_resolution_clock::now();
     Image res = mandelbrot(w, h, k, cR, cI, vW);
     auto t1 = std::chrono::high_resolution_clock::now();
-    saveJPG(res,outputFile);
+    saveJPG(res, outputFile);
     auto t2 = std::chrono::high_resolution_clock::now();
 
-    auto tProc   = std::chrono::duration_cast<std::chrono::milliseconds>(t1-t0).count();
-    auto tOutput = std::chrono::duration_cast<std::chrono::milliseconds>(t2-t1).count();
+    auto tProc =
+        std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    auto tOutput =
+        std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
 
-    std::cout << "================ Mandelbrot Fractal Rendering ================\n";
+    std::cout
+        << "================ Mandelbrot Fractal Rendering ================\n";
     std::cout << "Program Type : Serial\n";
     std::cout << "------------------------------------------------------\n";
     std::cout << "Width        : " << w << "\n";
@@ -144,8 +149,7 @@ int main(int argc,char*argv[]){
     std::cout << "View Width   : " << vW << "\n";
     std::cout << "------------------------------------------------------\n";
     std::cout << "Timing (ms)\n";
-    std::cout << "  Processing : " << tProc   << "\n";
+    std::cout << "  Processing : " << tProc << "\n";
     std::cout << "  Output     : " << tOutput << "\n";
     std::cout << "======================================================\n";
-
 }
