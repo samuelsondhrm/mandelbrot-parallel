@@ -1,32 +1,53 @@
 OPENCV_PKG ?= opencv5
 
 CXX ?= g++
+MPICXX ?= mpic++
 CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic
 CPPFLAGS += $(shell pkg-config --cflags $(OPENCV_PKG))
 LDLIBS += $(shell pkg-config --libs $(OPENCV_PKG))
 
 SERIAL := serial/serial
 SERIAL_SOURCE := serial/serial.cpp
+MPI := src/open-mpi/mpi
+MPI_SOURCE := src/open-mpi/mpi.cpp
+MPI_COMPARATOR := src/open-mpi/compare_images
+MPI_COMPARATOR_SOURCE := src/open-mpi/compare_images.cpp
+MPI_TEST := src/open-mpi/test_mpi.sh
 
-.PHONY: help build format format-check clean
+.PHONY: help build mpi test-mpi format format-check clean
 
 help:
 	@printf '%s\n' \
 	  'make build        Build the serial renderer.' \
+	  'make mpi          Build the Open MPI renderer.' \
+	  'make test-mpi     Compare decoded serial and MPI images.' \
 	  'make format       Format C++ source files in place.' \
 	  'make format-check Check C++ formatting without modifying files.' \
-	  'make clean        Remove generated serial artifacts.'
+	  'make clean        Remove generated renderer artifacts.'
 
 build: $(SERIAL)
 
 $(SERIAL): $(SERIAL_SOURCE)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LDLIBS) -o $@
 
+mpi: $(MPI)
+
+$(MPI): $(MPI_SOURCE)
+	$(MPICXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LDLIBS) -o $@
+
+$(MPI_COMPARATOR): $(MPI_COMPARATOR_SOURCE)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LDLIBS) -o $@
+
+test-mpi: $(SERIAL) $(MPI) $(MPI_COMPARATOR)
+	bash $(MPI_TEST)
+
 format:
-	clang-format -i --style=file $(SERIAL_SOURCE)
+	clang-format -i --style=file $(SERIAL_SOURCE) $(MPI_SOURCE) \
+		$(MPI_COMPARATOR_SOURCE)
 
 format-check:
-	clang-format --dry-run --Werror --style=file $(SERIAL_SOURCE)
+	clang-format --dry-run --Werror --style=file $(SERIAL_SOURCE) \
+		$(MPI_SOURCE) $(MPI_COMPARATOR_SOURCE)
 
 clean:
-	rm -f $(SERIAL) serial/*.jpg serial/*.txt
+	rm -f $(SERIAL) $(MPI) $(MPI_COMPARATOR) serial/*.jpg serial/*.txt
