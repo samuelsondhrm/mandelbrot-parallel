@@ -1,4 +1,4 @@
-OPENCV_PKG ?= opencv5
+OPENCV_PKG ?= $(shell pkg-config --exists opencv4 && echo opencv4 || echo opencv5)
 
 CXX ?= g++
 MPICXX ?= mpic++
@@ -23,7 +23,10 @@ help:
 	  'make test-mpi     Compare decoded serial and MPI images.' \
 	  'make format       Format C++ source files in place.' \
 	  'make format-check Check C++ formatting without modifying files.' \
-	  'make clean        Remove generated renderer artifacts.'
+	  'make clean        Remove generated renderer artifacts.' \
+	  '' \
+	  'OpenCV package is auto-detected (opencv4, then opencv5).' \
+	  'Override with OPENCV_PKG=<name> if needed.'
 
 build: $(SERIAL)
 
