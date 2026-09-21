@@ -233,3 +233,26 @@ Jalankan versi Open MPI dengan hostfile (`hostfile` berisi host yang dapat diaks
 ```bash
 mpirun --hostfile hostfile ./src/open-mpi/mpi <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>
 ```
+
+### Cluster Open MPI dengan Docker Compose
+Folder `src/open-mpi/docker/` berisi `Dockerfile`, `docker-compose.yml`, dan skrip `cluster.sh` untuk membuat cluster lokal berisi 1 sampai 8 container (node). Setiap node menjalankan `sshd`, memiliki batas CPU sendiri, dan memasang repository di `/work`, sehingga path binary sama di semua node. Prasyarat: Docker dengan Docker Compose.
+
+Jalankan dari folder `src/open-mpi/docker/`:
+
+```bash
+bash cluster.sh up <nodes> [cpus]      # membangun image, menyalakan node, menulis hostfile
+bash cluster.sh compile                # kompilasi serial dan mpi di dalam cluster
+bash cluster.sh run <np> <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>
+bash cluster.sh shell                  # shell di node1
+bash cluster.sh down                   # menghentikan dan menghapus container
+```
+
+Contoh cluster 4 node dengan 2 CPU per node, lalu 8 proses pada test case 1 (path relatif terhadap root repository):
+
+```bash
+bash cluster.sh up 4 2
+bash cluster.sh compile
+bash cluster.sh run 8 1024 1024 1000 -0.75 0.1 0.1 src/open-mpi/output/v1_sprint.jpg > v1_sprint.txt
+```
+
+`hostfile` dibuat otomatis dengan `slots` sama dengan jumlah CPU per node, sehingga `mpirun` menolak jumlah proses yang melebihi total CPU cluster.
