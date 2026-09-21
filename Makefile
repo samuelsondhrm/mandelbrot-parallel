@@ -6,8 +6,8 @@ CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic
 CPPFLAGS += $(shell pkg-config --cflags $(OPENCV_PKG))
 LDLIBS += $(shell pkg-config --libs $(OPENCV_PKG))
 
-SERIAL := serial/serial
-SERIAL_SOURCE := serial/serial.cpp
+SERIAL := src/serial/serial
+SERIAL_SOURCE := src/serial/serial.cpp
 MPI := src/open-mpi/mpi
 MPI_SOURCE := src/open-mpi/mpi.cpp
 MPI_COMPARATOR := src/open-mpi/compare_images
@@ -50,4 +50,4 @@ format-check:
 		$(MPI_SOURCE) $(MPI_COMPARATOR_SOURCE)
 
 clean:
-	rm -f $(SERIAL) $(MPI) $(MPI_COMPARATOR) serial/*.jpg serial/*.txt
+	rm -f $(SERIAL) $(MPI) $(MPI_COMPARATOR) src/serial/*.jpg src/serial/*.txt

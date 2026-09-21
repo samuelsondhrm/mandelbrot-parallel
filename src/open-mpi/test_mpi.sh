@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-serial="$root/serial/serial"
+serial="$root/src/serial/serial"
 mpi="$root/src/open-mpi/mpi"
 comparator="$root/src/open-mpi/compare_images"
 

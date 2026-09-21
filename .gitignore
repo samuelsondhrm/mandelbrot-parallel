@@ -1,5 +1,5 @@
-/serial/serial
-/serial/*.jpg
-/serial/*.txt
+/src/serial/serial
+/src/serial/*.jpg
+/src/serial/*.txt
 /src/open-mpi/mpi
 /src/open-mpi/compare_images
