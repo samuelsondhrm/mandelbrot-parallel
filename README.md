@@ -1,8 +1,9 @@
 # Tugas Kecil IF3130 — Sistem Paralel dan Terdistribusi
 
-Renderer Mandelbrot untuk tugas kecil IF3130. Folder `serial/` adalah
-baseline satu-thread; implementasi Open MPI, OpenMP, AVX2, dan CUDA akan
-ditambahkan bersama source code masing-masing.
+Renderer Mandelbrot untuk tugas kecil IF3130. Folder `src/serial/` adalah
+baseline satu-thread dan `src/open-mpi/` berisi implementasi Open MPI.
+Implementasi OpenMP, AVX2, dan CUDA akan ditambahkan bersama source code
+masing-masing.
 
 ## Prasyarat
 
@@ -10,22 +11,26 @@ ditambahkan bersama source code masing-masing.
 - GNU Make
 - `pkg-config`
 - OpenCV development package
+- Open MPI (`mpic++`, `mpirun`) untuk target `mpi`
 - `clang-format` untuk format check
 
-Secara default Makefile memakai paket OpenCV 5 yang tersedia di mesin ini.
-Pada mesin yang menyediakan OpenCV 4, gunakan `OPENCV_PKG=opencv4`.
+Makefile mendeteksi paket OpenCV secara otomatis: `opencv4` bila tersedia,
+jika tidak `opencv5`. Untuk memaksa paket tertentu, gunakan
+`OPENCV_PKG=<nama-paket>`.
 
 ## Perintah
 
 ```bash
 make help
 make build
+make mpi
+make test-mpi
 make format-check
 make format
 make clean
 ```
 
-Build untuk OpenCV 4:
+Build dengan paket OpenCV tertentu:
 
 ```bash
 make OPENCV_PKG=opencv4 build
@@ -34,7 +39,7 @@ make OPENCV_PKG=opencv4 build
 ## Menjalankan baseline serial
 
 ```bash
-./serial/serial <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>
+./src/serial/serial <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>
 ```
 
 Gunakan parameter dari `test_cases/TESTCASE.MD` dan bandingkan nilai
