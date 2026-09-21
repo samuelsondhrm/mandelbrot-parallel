@@ -132,7 +132,8 @@ int main(int argc, char *argv[]) {
     for (int y = start; y < end; ++y) {
         for (int x = 0; x < w; ++x) {
             double cr = cR - vW / 2.0 + ((x + 0.5) / w) * vW;
-            double ci = cI - vH / 2.0 + ((y + 0.5) / h) * vH;
+            double ci = cI + vH / 2.0 - ((y + 0.5) / h) * vH;
+            ;
 
             int n = 0;
             double zr = 0.0;
