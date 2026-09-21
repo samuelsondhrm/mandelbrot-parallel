@@ -4,15 +4,51 @@ Renderer himpunan Mandelbrot yang diparalelkan dengan Open MPI, OpenMP, AVX2,
 dan CUDA. Program tidak membaca gambar masukan: setiap versi menghitung nilai
 piksel dari parameter yang diberikan, lalu menyimpannya sebagai JPG.
 
+**Kelompok PanitiaLapanganZonaK1 (K01)**
+
+| Nama                    | NIM      |
+|-------------------------|----------|
+| Arghawisesa Dwinanda A  | 13524100 |
+| Samuelson Dharmawan T   | 13524001 |
+| Neswa Eka Anggara       | 13524136 |
+| Nicholas Wise Saragih S | 13524037 |
+
+## Status Pengerjaan
+
+| # | Framework | Folder          | Tag       | Deadline           | Status          |
+|---|-----------|-----------------|-----------|--------------------|-----------------|
+| 1 | Open MPI  | `src/open-mpi/` | `tucil-1` | 21 September 2026  | **Selesai**     |
+| 2 | OpenMP    | `src/open_mp/`  | `tucil-2` | 28 September 2026  | Belum dikerjakan |
+| 3 | AVX2      | `src/avx2/`     | `tucil-3` | 5 Oktober 2026     | Belum dikerjakan |
+| 4 | CUDA      | `src/cuda/`     | `tucil-4` | 12 Oktober 2026    | Belum dikerjakan |
+
+Baseline serial ada di `src/serial/` dan dipakai sebagai pembanding oleh semua
+tugas kecil.
+
+### Tugas Kecil 1 — Open MPI (selesai)
+
+- Implementasi: `src/open-mpi/mpi.cpp`
+- Laporan lengkap: [`src/open-mpi/README.md`](src/open-mpi/README.md)
+- Strategi: pembagian baris kontigu antar-rank, hasil dikumpulkan dengan
+  `MPI_Gatherv`, penulisan JPG hanya oleh rank 0, tanpa multithreading.
+- Hasil verifikasi: keluaran Open MPI identik secara bit-exact dengan keluaran
+  serial pada 21 kombinasi pengujian (7 test case × 2/4/8 proses).
+- Hasil kinerja: seluruh test case lebih cepat daripada versi serial, dengan
+  speedup 1.42×–6.71× bergantung test case dan jumlah proses.
+
+Folder `src/open_mp/`, `src/avx2/`, dan `src/cuda/` saat ini baru berisi
+template README dan belum ada kode.
+
 ## Struktur Repository
 
 ```text
 src/serial/     Baseline serial
-src/open-mpi/   Tugas Kecil 1 — Open MPI
+src/open-mpi/   Tugas Kecil 1 — Open MPI (kode, laporan, test, cluster Docker)
 src/open_mp/    Tugas Kecil 2 — OpenMP
 src/avx2/       Tugas Kecil 3 — AVX2
 src/cuda/       Tugas Kecil 4 — CUDA
-test_cases/     Parameter test case (TESTCASE.MD)
+test_cases/     Parameter test case (TESTCASE.MD) dan gambar contoh
+Makefile        Build serial, build Open MPI, pengujian, format
 ```
 
 Setiap folder tugas kecil memiliki `README.md` berisi laporan masing-masing.
@@ -22,10 +58,20 @@ Setiap folder tugas kecil memiliki `README.md` berisi laporan masing-masing.
 - C++ compiler dengan dukungan C++17
 - GNU Make
 - `pkg-config`
-- OpenCV development package
+- OpenCV development package (modul `core` dan `imgcodecs`)
 - Open MPI (`mpic++`, `mpirun`) untuk target `mpi`
 - `clang-format` untuk target `format` dan `format-check`
-- Docker dengan Docker Compose (untuk cluster Open MPI multi-node)
+- Docker dengan Docker Compose (opsional, untuk cluster Open MPI multi-node)
+
+Contoh pemasangan dependensi:
+
+```bash
+# Ubuntu / Debian
+sudo apt install build-essential pkg-config libopencv-dev openmpi-bin libopenmpi-dev
+
+# macOS (Homebrew)
+brew install open-mpi pkg-config opencv
+```
 
 ## Perintah
 
@@ -53,14 +99,89 @@ sesuai spesifikasi tugas.
 
 Semua program memakai format argumen yang sama:
 
-```bash
-./src/serial/serial <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>
+```text
+<program> <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>
 ```
 
-Gunakan parameter dari `test_cases/TESTCASE.MD`. Program mencetak waktu
-`Processing` (komputasi Mandelbrot) dan `Output` (penyimpanan JPG) secara
-terpisah ke stdout; bandingkan nilai `Processing` antara serial dan
-implementasi paralel.
+| Argumen | Arti | Batasan |
+|---------|------|---------|
+| `w`  | lebar gambar        | `w > 0` |
+| `h`  | tinggi gambar       | `h > 0` |
+| `k`  | iterasi maksimum    | `k > 0` |
+| `cR` | titik fokus riil    | `-2 <= cR <= 2` |
+| `cI` | titik fokus imajiner| `-2 <= cI <= 2` |
+| `vW` | lebar viewport/zoom | `0 < vW <= 2.25` |
 
-Cara build, menjalankan, dan menjalankan cluster Docker untuk Open MPI ada di
-[`src/open-mpi/README.md`](src/open-mpi/README.md).
+Versi serial:
+
+```bash
+make build
+./src/serial/serial 1024 1024 1000 -0.75 0.1 0.1 output.jpg > output.txt
+```
+
+Versi Open MPI (empat proses pada satu host):
+
+```bash
+make mpi
+mpirun -n 4 ./src/open-mpi/mpi 1024 1024 1000 -0.75 0.1 0.1 output.jpg > output.txt
+```
+
+Bila jumlah proses melebihi jumlah core yang tersedia, tambahkan
+`--oversubscribe`. Untuk menjalankan lintas VM, buat `hostfile` berisi alamat
+tiap VM lalu jalankan dari VM master:
+
+```bash
+mpirun --hostfile hostfile -n 4 ./src/open-mpi/mpi <w> <h> <k> <cR> <cI> <vW> output.jpg > output.txt
+```
+
+Program mencetak laporan ringkas ke stdout, memisahkan waktu `Processing`
+(komputasi Mandelbrot) dan `Output` (penyimpanan JPG). Perbandingan kinerja
+serial versus paralel memakai waktu `Processing`.
+
+## Test Case
+
+Parameter ketujuh test case ada di
+[`test_cases/TESTCASE.MD`](test_cases/TESTCASE.MD). Contoh menjalankan test
+case pertama (`v1_sprint`):
+
+```bash
+mpirun -n 4 ./src/open-mpi/mpi 1024 1024 1000 -0.75 0.1 0.1 v1_sprint.jpg > v1_sprint.txt
+```
+
+Hasil eksekusi test case untuk Tugas Kecil 1 tersimpan di
+`src/open-mpi/output/Serial/` dan `src/open-mpi/output/Parallel/`, masing-masing
+berisi berkas `.jpg` dan `.txt`.
+
+Folder `test_cases/examples/` berisi gambar contoh bawaan template. Gambar
+tersebut dibangkitkan sebelum koreksi rumus pemetaan piksel yang diberikan
+asisten melalui dokumen QnA, sehingga bentuknya berbeda dengan keluaran program
+saat ini. Acuan kebenaran yang dipakai adalah kesesuaian keluaran paralel
+terhadap keluaran serial, sesuai komponen penilaian pada spesifikasi.
+
+## Pengujian
+
+```bash
+make test-mpi
+```
+
+Target ini membangun versi serial, versi Open MPI, dan pembanding
+`compare_images`, lalu menjalankan `src/open-mpi/test_mpi.sh`. Skrip tersebut
+merender beberapa kasus dengan tinggi gambar yang tidak habis dibagi jumlah
+proses (1, 2, dan 4 proses), membandingkan hasilnya piksel demi piksel, serta
+memastikan input tidak valid dan output yang tidak dapat ditulis gagal dengan
+pesan error.
+
+## Cluster Open MPI dengan Docker Compose
+
+`src/open-mpi/docker/` berisi konfigurasi untuk menjalankan Open MPI pada
+beberapa container terpisah sebagai simulasi multi-node:
+
+```bash
+cd src/open-mpi/docker
+bash cluster.sh up 4 2     # 4 node, 2 CPU per node
+bash cluster.sh compile
+bash cluster.sh run 8 1024 1024 1000 -0.75 0.1 0.1 src/open-mpi/output/v1_sprint.jpg
+bash cluster.sh down
+```
+
+Detail lengkapnya ada di [`src/open-mpi/README.md`](src/open-mpi/README.md).
