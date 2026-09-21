@@ -32,32 +32,23 @@ void saveJPG(const Image &img, const std::string &f) {
 // ganti color palete sesuai dengan yang kalian mau
 inline void getColorPalete(double t, unsigned char &r, unsigned char &g,
                            unsigned char &b) {
-    if (t <= 0.15) {
-        double ratio = t / 0.15;
-        r = 255;
-        g = static_cast<unsigned char>(255.0 * (1.0 - 0.20 * ratio));
-        b = static_cast<unsigned char>(255.0 * (1.0 - ratio));
-    } else if (t <= 0.33) {
-        double ratio = (t - 0.15) / 0.18;
-        r = static_cast<unsigned char>(255.0 * (1.0 - 0.47 * ratio));
-        g = static_cast<unsigned char>(255.0 * (0.80 - 0.68 * ratio));
-        b = static_cast<unsigned char>(255.0 * (0.75 * ratio));
-    } else if (t <= 0.67) {
-        double ratio = (t - 0.33) / 0.34;
-        r = static_cast<unsigned char>(255.0 * 0.53 * (1.0 - ratio));
-        g = static_cast<unsigned char>(255.0 * 0.12 * (1.0 - ratio));
-        b = static_cast<unsigned char>(255.0 * (0.75 - 0.15 * ratio));
-    } else if (t <= 0.85) {
-        double ratio = (t - 0.67) / 0.18;
-        r = 0;
-        g = static_cast<unsigned char>(255.0 * 0.40 * ratio);
-        b = static_cast<unsigned char>(255.0 * (0.60 + 0.40 * ratio));
-    } else {
-        double ratio = (t - 0.85) / 0.15;
-        r = static_cast<unsigned char>(255.0 * ratio);
-        g = static_cast<unsigned char>(255.0 * (0.40 + 0.60 * ratio));
-        b = 255;
+    static const double stops[5][3] = {{5.0, 5.0, 30.0},
+                                       {120.0, 20.0, 110.0},
+                                       {230.0, 80.0, 40.0},
+                                       {255.0, 200.0, 60.0},
+                                       {255.0, 255.0, 220.0}};
+    double pos = t * 4.0;
+    int i = static_cast<int>(pos);
+    if (i > 3) {
+        i = 3;
     }
+    double f = pos - i;
+    r = static_cast<unsigned char>(stops[i][0] +
+                                   (stops[i + 1][0] - stops[i][0]) * f);
+    g = static_cast<unsigned char>(stops[i][1] +
+                                   (stops[i + 1][1] - stops[i][1]) * f);
+    b = static_cast<unsigned char>(stops[i][2] +
+                                   (stops[i + 1][2] - stops[i][2]) * f);
 }
 
 // implementasi algorimta nya
