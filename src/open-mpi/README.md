@@ -184,7 +184,19 @@ Beberapa test case menghasilkan gambar yang hampir seragam. Hal ini mengikuti pa
 
 Seluruh pengukuran di bawah diambil dari keluaran program sendiri (baris `Processing` dan `Output` yang dicetak ke stdout), satu kali pengukuran per baris, dan seluruhnya dijalankan pada perangkat fisik yang sama sesuai ketentuan spesifikasi bagian IX. Berkas mentahnya tersimpan pada `src/open-mpi/output/Serial/*.txt` dan `src/open-mpi/output/Parallel/*.txt`.
 
-> Lengkapi: spesifikasi perangkat yang dipakai (CPU, jumlah core, RAM, sistem operasi) serta konfigurasi node/VM Open MPI yang digunakan untuk menjalankan 2, 4, dan 8 proses.
+**Spesifikasi Perangkat (host):**
+- CPU: Intel(R) Core(TM) Ultra 5 125H - 14 core (4 P-core + 8 E-core + 2 LP E-core), 18 thread, up to 4.5 GHz
+- RAM: 15.22 GiB
+- Sistem Operasi: Arch Linux x86_64
+
+**Konfigurasi Node Open MPI:**
+- Platform: Docker Compose (container Ubuntu 24.04, dijalankan lewat `src/open-mpi/docker/cluster.sh`)
+- Jumlah node: 8 container (`node1`–`node8`), tiap node dibatasi 1 CPU (`cluster.sh up 8 1`)
+- Jaringan: Docker Compose internal network, SSH antar-container tanpa password
+- Hostfile: `node1 slots=1` s.d. `node8 slots=1`
+- np=2 → node1–node2 (1 proses/node)
+- np=4 → node1–node4 (1 proses/node)
+- np=8 → node1–node8 (1 proses/node)
 
 #### Serial Version
 | Test case | Parameters (w×h, k) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
