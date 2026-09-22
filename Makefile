@@ -13,13 +13,16 @@ MPI_SOURCE := src/open-mpi/mpi.cpp
 MPI_COMPARATOR := src/open-mpi/compare_images
 MPI_COMPARATOR_SOURCE := src/open-mpi/compare_images.cpp
 MPI_TEST := src/open-mpi/test_mpi.sh
+OPENMP := src/open_mp/mp
+OPENMP_SOURCE := src/open_mp/mp.cpp
 
-.PHONY: help build mpi test-mpi format format-check clean
+.PHONY: help build mpi openmp test-mpi format format-check clean
 
 help:
 	@printf '%s\n' \
 	  'make build        Build the serial renderer.' \
 	  'make mpi          Build the Open MPI renderer.' \
+	  'make openmp       Build the OpenMP renderer.' \
 	  'make test-mpi     Compare decoded serial and MPI images.' \
 	  'make format       Format C++ source files in place.' \
 	  'make format-check Check C++ formatting without modifying files.' \
@@ -38,6 +41,11 @@ mpi: $(MPI)
 $(MPI): $(MPI_SOURCE)
 	$(MPICXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LDLIBS) -o $@
 
+openmp: $(OPENMP)
+
+$(OPENMP): $(OPENMP_SOURCE)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -fopenmp $< $(LDLIBS) -o $@
+
 $(MPI_COMPARATOR): $(MPI_COMPARATOR_SOURCE)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LDLIBS) -o $@
 
@@ -46,11 +54,11 @@ test-mpi: $(SERIAL) $(MPI) $(MPI_COMPARATOR)
 
 format:
 	clang-format -i --style=file $(SERIAL_SOURCE) $(MPI_SOURCE) \
-		$(MPI_COMPARATOR_SOURCE)
+		$(MPI_COMPARATOR_SOURCE) $(OPENMP_SOURCE)
 
 format-check:
 	clang-format --dry-run --Werror --style=file $(SERIAL_SOURCE) \
-		$(MPI_SOURCE) $(MPI_COMPARATOR_SOURCE)
+		$(MPI_SOURCE) $(MPI_COMPARATOR_SOURCE) $(OPENMP_SOURCE)
 
 clean:
-	rm -f $(SERIAL) $(MPI) $(MPI_COMPARATOR) src/serial/*.jpg src/serial/*.txt
+	rm -f $(SERIAL) $(MPI) $(MPI_COMPARATOR) $(OPENMP) src/serial/*.jpg src/serial/*.txt

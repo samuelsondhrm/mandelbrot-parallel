@@ -4,3 +4,4 @@
 /src/open-mpi/mpi
 /src/open-mpi/compare_images
 /src/open-mpi/docker/hostfile
+/src/open_mp/mp
