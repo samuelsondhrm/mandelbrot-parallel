@@ -18,7 +18,7 @@ piksel dari parameter yang diberikan, lalu menyimpannya sebagai JPG.
 | # | Framework | Folder          | Tag       | Deadline           | Status          |
 |---|-----------|-----------------|-----------|--------------------|-----------------|
 | 1 | Open MPI  | `src/open-mpi/` | `tucil-1` | 21 September 2026  | **Selesai**     |
-| 2 | OpenMP    | `src/open_mp/`  | `tucil-2` | 28 September 2026  | Belum dikerjakan |
+| 2 | OpenMP    | `src/open_mp/`  | `tucil-2` | 28 September 2026  | **Selesai**     |
 | 3 | AVX2      | `src/avx2/`     | `tucil-3` | 5 Oktober 2026     | Belum dikerjakan |
 | 4 | CUDA      | `src/cuda/`     | `tucil-4` | 12 Oktober 2026    | Belum dikerjakan |
 
@@ -36,8 +36,15 @@ tugas kecil.
 - Hasil kinerja: seluruh test case lebih cepat daripada versi serial, dengan
   speedup 1.42×–6.71× bergantung test case dan jumlah proses.
 
-Folder `src/open_mp/`, `src/avx2/`, dan `src/cuda/` saat ini baru berisi
-template README dan belum ada kode.
+### Tugas Kecil 2 — OpenMP (selesai)
+
+- Implementasi: `src/open_mp/mp.cpp`
+- Laporan lengkap: [`src/open_mp/README.md`](src/open_mp/README.md)
+- Strategi: pembagian baris dinamis antar-thread dalam satu proses dan satu
+  buffer gambar bersama. `saveJPG` tetap dikerjakan setelah komputasi selesai.
+
+Folder `src/avx2/` dan `src/cuda/` saat ini baru berisi template README dan
+belum ada kode.
 
 ## Struktur Repository
 
@@ -48,7 +55,7 @@ src/open_mp/    Tugas Kecil 2 — OpenMP
 src/avx2/       Tugas Kecil 3 — AVX2
 src/cuda/       Tugas Kecil 4 — CUDA
 test_cases/     Parameter test case (TESTCASE.MD) dan gambar contoh
-Makefile        Build serial, build Open MPI, pengujian, format
+Makefile        Build serial, Open MPI, OpenMP, pengujian, format
 ```
 
 Setiap folder tugas kecil memiliki `README.md` berisi laporan masing-masing.
@@ -60,6 +67,7 @@ Setiap folder tugas kecil memiliki `README.md` berisi laporan masing-masing.
 - `pkg-config`
 - OpenCV development package (modul `core` dan `imgcodecs`)
 - Open MPI (`mpic++`, `mpirun`) untuk target `mpi`
+- Compiler dengan dukungan OpenMP (`-fopenmp`) untuk target `openmp`
 - `clang-format` untuk target `format` dan `format-check`
 - Docker dengan Docker Compose (opsional, untuk cluster Open MPI multi-node)
 
@@ -79,6 +87,7 @@ brew install open-mpi pkg-config opencv
 make help          # daftar perintah
 make build         # build baseline serial
 make mpi           # build versi Open MPI
+make openmp        # build versi OpenMP
 make test-mpi      # bandingkan gambar serial dan Open MPI piksel demi piksel
 make format-check  # cek format C++ tanpa mengubah file
 make format        # format file C++ di tempat
@@ -124,6 +133,13 @@ Versi Open MPI (empat proses pada satu host):
 ```bash
 make mpi
 mpirun -n 4 ./src/open-mpi/mpi 1024 1024 1000 -0.75 0.1 0.1 output.jpg > output.txt
+```
+
+Versi OpenMP (empat thread pada satu host):
+
+```bash
+make openmp
+OMP_NUM_THREADS=4 ./src/open_mp/mp 1024 1024 1000 -0.75 0.1 0.1 output.jpg > output.txt
 ```
 
 Bila jumlah proses melebihi jumlah core yang tersedia, tambahkan
