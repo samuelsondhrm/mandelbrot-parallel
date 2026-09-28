@@ -15,8 +15,9 @@ MPI_COMPARATOR_SOURCE := src/open-mpi/compare_images.cpp
 MPI_TEST := src/open-mpi/test_mpi.sh
 OPENMP := src/open_mp/mp
 OPENMP_SOURCE := src/open_mp/mp.cpp
+OPENMP_TEST := src/open_mp/test_openmp.sh
 
-.PHONY: help build mpi openmp test-mpi format format-check clean
+.PHONY: help build mpi openmp test-mpi test-openmp format format-check clean
 
 help:
 	@printf '%s\n' \
@@ -24,6 +25,7 @@ help:
 	  'make mpi          Build the Open MPI renderer.' \
 	  'make openmp       Build the OpenMP renderer.' \
 	  'make test-mpi     Compare decoded serial and MPI images.' \
+	  'make test-openmp  Compare decoded serial and OpenMP images.' \
 	  'make format       Format C++ source files in place.' \
 	  'make format-check Check C++ formatting without modifying files.' \
 	  'make clean        Remove generated renderer artifacts.' \
@@ -51,6 +53,9 @@ $(MPI_COMPARATOR): $(MPI_COMPARATOR_SOURCE)
 
 test-mpi: $(SERIAL) $(MPI) $(MPI_COMPARATOR)
 	bash $(MPI_TEST)
+
+test-openmp: $(SERIAL) $(OPENMP) $(MPI_COMPARATOR)
+	bash $(OPENMP_TEST)
 
 format:
 	clang-format -i --style=file $(SERIAL_SOURCE) $(MPI_SOURCE) \
