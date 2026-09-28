@@ -89,6 +89,7 @@ make build         # build baseline serial
 make mpi           # build versi Open MPI
 make openmp        # build versi OpenMP
 make test-mpi      # bandingkan gambar serial dan Open MPI piksel demi piksel
+make test-openmp   # render ulang dan bandingkan gambar serial dan OpenMP
 make format-check  # cek format C++ tanpa mengubah file
 make format        # format file C++ di tempat
 make clean         # hapus hasil build dan keluaran serial
@@ -178,14 +179,20 @@ terhadap keluaran serial, sesuai komponen penilaian pada spesifikasi.
 
 ```bash
 make test-mpi
+make test-openmp
 ```
 
-Target ini membangun versi serial, versi Open MPI, dan pembanding
+`make test-mpi` membangun versi serial, versi Open MPI, dan pembanding
 `compare_images`, lalu menjalankan `src/open-mpi/test_mpi.sh`. Skrip tersebut
 merender beberapa kasus dengan tinggi gambar yang tidak habis dibagi jumlah
 proses (1, 2, dan 4 proses), membandingkan hasilnya piksel demi piksel, serta
 memastikan input tidak valid dan output yang tidak dapat ditulis gagal dengan
 pesan error.
+
+`make test-openmp` memakai pembanding yang sama untuk hasil serial dan OpenMP
+dengan 1, 2, dan 4 thread pada kasus kecil dan `v1_sprint`, serta menguji
+input tidak valid dan kegagalan penulisan JPG. Semua render tes disimpan
+sementara dan tidak menimpa artefak benchmark.
 
 ## Cluster Open MPI dengan Docker Compose
 

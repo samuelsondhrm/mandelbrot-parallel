@@ -191,3 +191,5 @@ OMP_NUM_THREADS=4 ./src/open_mp/mp 1024 1024 1000 -0.75 0.1 0.1 openmp.jpg > ope
 ```
 
 Argumen program adalah `<w> <h> <k> <cR> <cI> <vW> <output.jpg>`. Ubah `OMP_NUM_THREADS` untuk memilih jumlah thread. `OMP_NUM_THREADS=1` menjalankan loop yang sama dalam satu thread OpenMP, sedangkan program `serial` tetap menjadi baseline. Jalankan `src/open-mpi/compare_images serial.jpg openmp.jpg` setelah membangun pembanding dengan `make src/open-mpi/compare_images` untuk mengecek gambar hasil dekode.
+
+Untuk tes ulang otomatis pada kasus `v1_sprint`, tinggi gambar ganjil, serta input dan output tidak valid, jalankan `make test-openmp` dari root repository. Skrip merender ulang gambar di direktori sementara dan membandingkan hasil dekode serial/OpenMP dengan 1, 2, dan 4 thread; artefak benchmark 7 kasus di atas tidak ditimpa.
