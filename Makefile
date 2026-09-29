@@ -16,14 +16,17 @@ MPI_TEST := src/open-mpi/test_mpi.sh
 OPENMP := src/open_mp/mp
 OPENMP_SOURCE := src/open_mp/mp.cpp
 OPENMP_TEST := src/open_mp/test_openmp.sh
+AVX2 := src/avx2/avx2
+AVX2_SOURCE := src/avx2/avx2.cpp
 
-.PHONY: help build mpi openmp test-mpi test-openmp format format-check clean
+.PHONY: help build mpi openmp avx2 test-mpi test-openmp format format-check clean
 
 help:
 	@printf '%s\n' \
 	  'make build        Build the serial renderer.' \
 	  'make mpi          Build the Open MPI renderer.' \
 	  'make openmp       Build the OpenMP renderer.' \
+	  'make avx2         Build the AVX2 renderer.' \
 	  'make test-mpi     Compare decoded serial and MPI images.' \
 	  'make test-openmp  Compare decoded serial and OpenMP images.' \
 	  'make format       Format C++ source files in place.' \
@@ -48,6 +51,11 @@ openmp: $(OPENMP)
 $(OPENMP): $(OPENMP_SOURCE)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -fopenmp $< $(LDLIBS) -o $@
 
+avx2: $(AVX2)
+
+$(AVX2): $(AVX2_SOURCE)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -mavx2 $< $(LDLIBS) -o $@
+
 $(MPI_COMPARATOR): $(MPI_COMPARATOR_SOURCE)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LDLIBS) -o $@
 
@@ -59,11 +67,11 @@ test-openmp: $(SERIAL) $(OPENMP) $(MPI_COMPARATOR)
 
 format:
 	clang-format -i --style=file $(SERIAL_SOURCE) $(MPI_SOURCE) \
-		$(MPI_COMPARATOR_SOURCE) $(OPENMP_SOURCE)
+		$(MPI_COMPARATOR_SOURCE) $(OPENMP_SOURCE) $(AVX2_SOURCE)
 
 format-check:
 	clang-format --dry-run --Werror --style=file $(SERIAL_SOURCE) \
-		$(MPI_SOURCE) $(MPI_COMPARATOR_SOURCE) $(OPENMP_SOURCE)
+		$(MPI_SOURCE) $(MPI_COMPARATOR_SOURCE) $(OPENMP_SOURCE) $(AVX2_SOURCE)
 
 clean:
-	rm -f $(SERIAL) $(MPI) $(MPI_COMPARATOR) $(OPENMP) src/serial/*.jpg src/serial/*.txt
+	rm -f $(SERIAL) $(MPI) $(MPI_COMPARATOR) $(OPENMP) $(AVX2) src/serial/*.jpg src/serial/*.txt

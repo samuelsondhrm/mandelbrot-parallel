@@ -1,164 +1,276 @@
 # Parallelization Report — Mandelbrot Set Plotting with AVX2
 
 ## Team Information
-- **Team ID:**  
-- **Class:**  
 
-### Members
-| Name      | Student ID |
-|-----------|------------|
-| Name 1    | ID1        |
-| Name 2    | ID2        |
-| Name 3    | ID3        |
-| ...       | ...        |
+- **Team ID:** PanitiaLapanganZonaK1
+- **Class:** K01
 
-
-
-## List of Contents
-1. [Introduction](#1-introduction)  
-2. [Theory: Parallelizable Operations](#2-theory-parallelizable-operations)  
-3. [Code Changes and Implementation](#3-code-changes-and-implementation)  
-4. [Results and Evaluation](#4-results-and-evaluation)  
-   - [Correctness](#41-correctness)  
-   - [Performance Comparison](#42-performance-comparison)  
-   - [Speedup and Efficiency](#43-speedup-and-efficiency)  
-5. [Discussion](#5-discussion)  
-6. [Conclusion](#6-conclusion)  
-7. [Additional Notes (Optional)](#7-additional-notes-optional)  
-8. [References](#8-references)  
-9. [How to Run](#9-how-to-run)  
-
-
+| Name | Student ID |
+|---|---|
+| Arghawisesa Dwinanda A | 13524100 |
+| Samuelson Dharmawan T | 13524001 |
+| Neswa Eka Anggara | 13524136 |
+| Nicholas Wise Saragih S | 13524037 |
 
 ## 1. Introduction
-Provide a short description of the purpose of this assignment, the Mandelbrot set plotting algorithm in the given code, and the goal of applying MPI parallelization.
 
-Note that unlike the Sobel edge detection task, this program does **not** take an image as input — it *generates* an image purely from computed pixel values (the escape-time / Mandelbrot iteration count), then writes it out as a JPG. This means the workload to parallelize is the per-pixel iteration computation itself, not any image-processing step on existing pixel data.
+Implementasi ini memparalelkan perhitungan Mandelbrot menggunakan SIMD AVX2.
+Satu proses dengan satu thread komputasi menghitung empat piksel bersebelahan
+secara serentak di register 256-bit. Program menghasilkan gambar dari parameter
+viewport, kemudian menulis JPG dengan OpenCV. Tidak ada gambar input.
 
-
+Baseline adalah `src/serial/serial.cpp` di repositori ini. Presisi `double`,
+rumus koordinat, pemeriksaan cardioid/bulb, smoothing, dan palet Ember
+dipertahankan agar hasil dapat dibandingkan langsung.
 
 ## 2. Theory: Parallelizable Operations
-Explain which operations or functions in the program can be parallelized and why.  
-Examples:
-- Each pixel's iteration count is independent → rows can be split across MPI processes.
-- `saveJPG` is not parallelized → only rank 0 assembles and writes the final image.
-## 3. Code Changes and Implementation
-### 3.1 Parallelization Strategy
-Describe how the workload is divided among MPI processes (e.g., row-wise distribution, block distribution). Mention how many processes you tested.
- 
-Suggested approach: split the image height `h` into contiguous row ranges, one per rank. Each rank computes only its assigned rows into a local buffer. Rank 0 then gathers all local buffers (e.g., via `MPI_Gather` or `MPI_Send`/`MPI_Recv`) into the full image buffer and performs `saveJPG`.
- 
-### 3.2 Code Modifications
-Document the changes you made to the code. Use **before vs after** snippets and provide explanations.
- 
-**Before (serial version):**
-```cpp
-for (int y = 0; y < h; ++y) {
-    for (int x = 0; x < w; ++x) {
-        // ... compute pixel (x, y) ...
-        out.at(x, y, 2) = r;
-        out.at(x, y, 1) = g;
-        out.at(x, y, 0) = b;
-    }
-}
-```
- 
-**After (parallel version with MPI — row distribution example):**
-```cpp
-int rowsPerProcess = h / world_size;
-int startRow = rank * rowsPerProcess;
-int endRow   = (rank == world_size - 1) ? h : (startRow + rowsPerProcess);
- 
-std::vector<unsigned char> localBuf((endRow - startRow) * w * 3);
- 
-for (int y = startRow; y < endRow; ++y) {
-    for (int x = 0; x < w; ++x) {
-        // ... compute pixel (x, y) ...
-        int localY = y - startRow;
-        localBuf[(localY * w + x) * 3 + 2] = r;
-        localBuf[(localY * w + x) * 3 + 1] = g;
-        localBuf[(localY * w + x) * 3 + 0] = b;
-    }
-}
- 
-// gather all ranks' rows into rank 0's full image buffer
-MPI_Gather(localBuf.data(), localBuf.size(), MPI_UNSIGNED_CHAR,
-           rank == 0 ? out.p.data() : nullptr, localBuf.size(), MPI_UNSIGNED_CHAR,
-           0, MPI_COMM_WORLD);
-```
- 
-**Explanation of changes:**
-- Rows are split by `rank`/`world_size`; each process only computes its own slice into `localBuf`.
-- `MPI_Gather` (or `MPI_Gatherv` for uneven splits) collects all ranks' rows into the full image on rank 0.
-- Only rank 0 calls `saveJPG`.
 
+Piksel yang berbeda tidak saling bergantung, tetapi iterasi pada satu piksel
+bergantung pada nilai kompleks sebelumnya. Karena itu SIMD membagi **piksel**
+ke empat lane `double`, bukan membagi urutan iterasi satu piksel.
+
+Operasi koordinat, cardioid/bulb, perkalian, penjumlahan, dan perbandingan
+magnitudo memakai intrinsics. Setiap lane dapat selesai pada iterasi berbeda.
+Mask aktif mencegah lane yang selesai ikut memengaruhi hasil berikutnya.
+Smoothing, interpolasi palet, penyimpanan BGR, dan `cv::imwrite` tetap scalar.
+
+## 3. Code Changes and Implementation
+
+### 3.1 Parallelization Strategy
+
+1. Alokasikan buffer gambar yang awalnya hitam. Persiapkan konstanta vektor.
+2. Untuk setiap baris, hitung koordinat imajiner sekali. Proses kolom dalam
+   batch empat piksel; perhitungan `cr` mempertahankan urutan pembagian lalu
+   perkalian dari baseline.
+3. Evaluasi cardioid dan bulb per lane. Jika semua lane interior, langsung
+   lanjutkan ke batch berikutnya karena warna hitam sudah ada di buffer.
+4. Simpan empat counter 64-bit dalam `__m256i`, mula-mula bernilai `k`.
+   Semua lane yang masih aktif mempunyai indeks iterasi yang sama.
+5. Pada awal setiap iterasi, bandingkan `zr²+zi² <= 4`. Saat mask berubah,
+   simpan `zr`, `zi`, dan indeks iterasi untuk lane yang baru escape.
+   `_mm256_blendv_epi8` memilih counter lane tersebut menggunakan instruksi
+   integer AVX2. Counter tidak perlu diperbarui pada setiap iterasi.
+6. Nonaktifkan lane yang escape, lalu nolkan keadaan dan koordinat kerjanya
+   agar lane itu tidak menghasilkan overflow/NaN selama menunggu lane lain.
+   Hentikan batch jika tidak ada lane aktif atau batas `k` tercapai.
+7. Ekstrak nilai akhir ke array `alignas(32)`, panggil `_mm256_zeroupper()`,
+   lalu lakukan smoothing/palet scalar.
+   Lane yang mencapai batas atau berada di interior tetap memiliki `n=k` dan hitam.
+8. Sisa 1–3 piksel di akhir baris dihitung dengan loop scalar. Lebar kurang dari
+   empat ditangani sepenuhnya oleh loop ini.
+
+Operasi floating-point `_mm256_*_pd` berasal dari AVX; pemilihan counter integer
+256-bit menggunakan AVX2. Build memakai `-mavx2`. Tidak ada assembly buatan tangan,
+flag optimasi compiler, FMA, OpenMP, atau MPI dalam renderer ini.
+
+### 3.2 Code Modifications
+
+Inti loop serial:
+
+```cpp
+while (zr * zr + zi * zi <= 4.0 && n < k) {
+    double temp = zr * zr - zi * zi + cr;
+    zi = 2.0 * zr * zi + ci;
+    zr = temp;
+    ++n;
+}
+```
+
+Bagian rekursi vektor (mask dan pencatatan escape dikerjakan sebelum blok ini):
+
+```cpp
+const __m256d nextR = _mm256_add_pd(_mm256_sub_pd(zr2, zi2), activeCr);
+zi = _mm256_add_pd(_mm256_mul_pd(_mm256_mul_pd(two, zr), zi), activeCi);
+zr = nextR;
+zr2 = _mm256_mul_pd(zr, zr);
+zi2 = _mm256_mul_pd(zi, zi);
+```
+
+Urutan `(2*zr)*zi+ci` dipertahankan. Nilai kuadrat disimpan untuk iterasi
+berikutnya. Hasil escape disimpan terpisah dari keadaan kerja sehingga tidak
+berubah saat lane lain masih dihitung. Pewarnaan memakai fungsi `colorPixel`
+yang juga dipakai oleh loop sisa piksel.
+
+CLI memeriksa format angka, nilai finite, batas parameter, dan kapasitas ukuran
+buffer. Offset piksel memakai `size_t`. Gagal alokasi atau gagal menulis gambar
+menghasilkan exit code bukan nol tanpa ringkasan sukses.
+
+Timing internal mengikuti baseline: `Processing` mencakup seluruh pemanggilan
+`mandelbrot`, termasuk alokasi, konstanta/batch, iterasi, ekstraksi lane, dan
+pewarnaan. `Output` hanya mencakup `saveJPG`. Keduanya dicetak dalam milidetik.
 
 ## 4. Results and Evaluation
 
+Pengujian dan pengukuran performa akan dilakukan oleh anggota kelompok.
+Bagian ini perlu dilengkapi dengan hasil pengujian sebelum pengumpulan akhir.
+
 ### 4.1 Correctness
-- Did the parallel version produce the same output image as the serial version?  
-- Since there is no input image (the image is generated, not read), correctness is verified by comparing the **serial output** against the **parallel output** for the same parameters (`w`, `h`, `k`, `cR`, `cI`, `vW`).
 
-Example (replace with actual images):
+Bandingkan keluaran AVX2 dengan baseline serial untuk parameter yang sama dari
+[`test_cases/TESTCASE.MD`](../../test_cases/TESTCASE.MD). Lengkapi hasil perbandingan
+untuk ketujuh kasus resmi, termasuk contoh gambar serial dan AVX2.
 
-| Serial Output | Parallel Output |
-|---------------|-----------------|
-| ![serial](path/to/serial_output.jpg) | ![parallel](path/to/parallel_output.jpg) |
+Isi kolom hasil dengan `identik` atau penjelasan perbedaan yang ditemukan.
 
+| Test case | Serial vs AVX2 |
+|-----------|----------------|
+| `v1_sprint` | — |
+| `v2_resolution` | — |
+| `v3_abyss` | — |
+| `v4_chaos` | — |
+| `v5_needle` | — |
+| `v6_denormal` | — |
+| `v7_universal` | — |
 
+| Serial Output | AVX2 Output |
+|---------------|-------------|
+| Tambahkan gambar keluaran serial | Tambahkan gambar keluaran AVX2 untuk kasus yang sama |
 
 ### 4.2 Performance Comparison
 
+Lengkapi spesifikasi perangkat, perintah kompilasi, dan tabel waktu `Processing`
+serta `Output` untuk serial dan AVX2. Kedua program harus dijalankan pada
+perangkat fisik yang sama tanpa flag optimasi compiler.
+
+| Spesifikasi | Nilai |
+|-------------|-------|
+| CPU | — |
+| RAM | — |
+| Sistem operasi | — |
+| Compiler dan versi | — |
+| Versi OpenCV | — |
+| Perintah kompilasi serial | — |
+| Perintah kompilasi AVX2 | — |
+| Jumlah pengukuran per program per kasus | — |
+| Statistik yang digunakan (satu pengukuran/rerata/median) | — |
+
+Isi waktu dalam milidetik dari ringkasan program. `Total = Processing + Output`.
+Gunakan metode pengukuran yang sama untuk serial dan AVX2.
+
 #### Serial Version
-| Parameters (w×h, k) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
-|----------------------|-----------------------|-------------------|------------------|
-|                      |                       |                   |                  |
-|                      |                       |                   |                  |
-|                      |                       |                   |                  |
 
-#### Parallel Version (MPI)
-| Parameters (w×h, k) | Number of Processes | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
-|----------------------|----------------------|-----------------------|-------------------|------------------|
-|                      | 2                    |                       |                   |                  |
-|                      | 4                    |                       |                   |                  |
-|                      | 8                    |                       |                   |                  |
-|                      | 2                    |                       |                   |                  |
-|                      | 4                    |                       |                   |                  |
-|                      | 8                    |                       |                   |                  |
+| Test case | Processing (ms) | Output (ms) | Total (ms) |
+|-----------|----------------:|------------:|-----------:|
+| `v1_sprint` | — | — | — |
+| `v2_resolution` | — | — | — |
+| `v3_abyss` | — | — | — |
+| `v4_chaos` | — | — | — |
+| `v5_needle` | — | — | — |
+| `v6_denormal` | — | — | — |
+| `v7_universal` | — | — | — |
 
+#### Parallel Version (AVX2)
 
+Implementasi menggunakan satu thread komputasi dengan empat lane `double`.
+
+| Test case | SIMD lanes | Processing (ms) | Output (ms) | Total (ms) |
+|-----------|-----------:|----------------:|------------:|-----------:|
+| `v1_sprint` | 4 | — | — | — |
+| `v2_resolution` | 4 | — | — | — |
+| `v3_abyss` | 4 | — | — | — |
+| `v4_chaos` | 4 | — | — | — |
+| `v5_needle` | 4 | — | — | — |
+| `v6_denormal` | 4 | — | — | — |
+| `v7_universal` | 4 | — | — | — |
 
 ### 4.3 Speedup and Efficiency
-- **Speedup** = Serial Time / Parallel Time  
-- **Efficiency** = Speedup / Number of Processes  
 
+`Speedup = Processing serial / Processing AVX2`.
+Waktu penyimpanan gambar tidak dimasukkan. Empat lane adalah kapasitas SIMD
+dalam satu thread; rumus efisiensi MPI/OpenMP berdasarkan jumlah proses atau
+thread tidak digunakan di sini. Lengkapi angka speedup dari hasil pengukuran.
 
+| Test case | Serial Processing (ms) | AVX2 Processing (ms) | Speedup |
+|-----------|-----------------------:|---------------------:|--------:|
+| `v1_sprint` | — | — | — |
+| `v2_resolution` | — | — | — |
+| `v3_abyss` | — | — | — |
+| `v4_chaos` | — | — | — |
+| `v5_needle` | — | — | — |
+| `v6_denormal` | — | — | — |
+| `v7_universal` | — | — | — |
 
 ## 5. Discussion
-- What worked well in your parallelization approach?  
-- What challenges did you face (data distribution, communication, synchronization)?  
-- Did you notice any overhead, and how did it affect performance?  
 
+Mask dan ekstraksi lane menambah pekerjaan yang tidak ada pada loop scalar.
+Tanpa optimasi compiler, biaya intrinsics dan penyimpanan temporer juga tetap
+terlihat. Penggunaan empat lane tidak menjamin percepatan empat kali.
 
+Implementasi mengurangi overhead dengan memindahkan pencatatan hasil dan counter
+ke kejadian escape saja, menyimpan kuadrat untuk iterasi berikutnya, menghitung
+`ci` sekali per baris, menyimpan `log(1+k)` sekali per render, serta langsung
+melewati batch yang seluruhnya interior.
+Sebelum memanggil fungsi matematika scalar, `_mm256_zeroupper()` membersihkan
+bagian atas register YMM untuk menghindari penalti transisi ke legacy SSE dalam
+pustaka. Intrinsic ini juga dipanggil sebelum loop sisa dan sebelum return.
+Ini mengikuti [panduan Intel tentang transisi AVX/SSE](https://www.intel.com/content/dam/develop/external/us/en/documents/11mc12-avoiding-2bavx-sse-2btransition-2bpenalties-2brh-2bfinal-809104.pdf).
+
+Lane yang sudah selesai tetap menganggur sampai lane terlama selesai. SIMD paling
+menguntungkan ketika empat lane memiliki pekerjaan yang cukup panjang dan mirip.
+
+Smoothing dan palet masih scalar, demikian pula I/O. Analisis hasil pengukuran,
+termasuk kasus yang lebih cepat atau lebih lambat dari serial, akan dilengkapi
+setelah pengujian kelompok selesai.
 
 ## 6. Conclusion
-Summarize your findings:  
-- Was parallelization effective?  
-- Did it improve performance significantly?  
-- Any tradeoffs between computation speed and communication overhead?  
 
+Implementasi memproses empat piksel per batch dengan presisi `double`, mask
+aktif, dan pencatatan hasil escape per lane. Kesimpulan mengenai correctness
+dan percepatan akan dilengkapi berdasarkan hasil pengujian kelompok.
 
+## 7. Additional Notes
 
-## 7. Additional Notes (Optional)
-- Suggestions for further improvement (e.g., using hybrid MPI + OpenMP).  
-- Observations for different input sizes (small vs large images).  
-- Any optimizations beyond the basic parallelization.  
-
-
+- Palet kelompok Ember sama dengan serial: `(5,5,30)`, `(120,20,110)`,
+  `(230,80,40)`, `(255,200,60)`, `(255,255,220)` dengan interpolasi linear.
+- Koordinat imajiner memakai `cI + vH/2 - ((y + 0.5)/h)*vH`, sesuai baseline
+  repositori. Laporan milestone sebelumnya menyebut koreksi asisten di QnA;
+  dokumen QnA sendiri tidak disertakan pada tinjauan ini. Gambar contoh lama
+  bukan acuan pembandingan; acuan adalah hasil serial saat ini.
+- Double dipertahankan untuk viewport deep zoom. Smoothing menggunakan
+  `pow(log(1+s)/log(1+k), 0.5)` seperti baseline, tanpa pendekatan logaritma.
+- Binary memerlukan CPU dan OS yang mendukung AVX2; tidak ada runtime dispatch
+  ke renderer scalar pada mesin tanpa AVX2.
 
 ## 8. References
-List any references you used (books, lecture notes, research papers, or online sources).
 
-
+1. *IF3130 - Tugas Kecil Sistem Paralel dan Terdistribusi 2026*, bagian III, VI,
+   VIII, IX, dan X.
+2. [Intel Intrinsics Guide](https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html),
+   tipe register, operasi AVX floating-point, dan AVX2 integer.
+3. `src/serial/serial.cpp`, baseline numerik dan palet.
+4. `src/open_mp/mp.cpp` dan `src/open_mp/test_openmp.sh`, pola CLI dan pengujian.
+5. `src/open-mpi/compare_images.cpp`, pembanding piksel hasil dekode OpenCV.
 
 ## 9. How to Run
+
+Prasyarat: CPU x86 dengan AVX2, compiler C++17, GNU Make, `pkg-config`, dan OpenCV.
+`clang-format` diperlukan untuk pemeriksaan format. Makefile mendeteksi OpenCV 4 atau 5; versi dapat dipilih
+melalui `OPENCV_PKG=opencv4` atau `OPENCV_PKG=opencv5`.
+
+Dari root repositori:
+
+```bash
+make build avx2
+./src/avx2/avx2 <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>
+```
+
+Build langsung sesuai spesifikasi juga didukung:
+
+```bash
+cd src/avx2
+g++ -mavx2 avx2.cpp -o avx2 $(pkg-config --cflags --libs opencv4)
+./avx2 <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>
+```
+
+Ganti setiap placeholder dengan nilai parameter dan nama file yang diinginkan:
+
+| Argumen | Arti |
+|---|---|
+| `<w>` | Lebar gambar |
+| `<h>` | Tinggi gambar |
+| `<k>` | Jumlah iterasi maksimum |
+| `<cR>` | Koordinat pusat riil |
+| `<cI>` | Koordinat pusat imajiner |
+| `<vW>` | Lebar viewport |
+| `<output.jpg>` | Nama file gambar keluaran |
+| `<output.txt>` | Nama file laporan keluaran |

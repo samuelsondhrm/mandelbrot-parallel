@@ -5,3 +5,4 @@
 /src/open-mpi/compare_images
 /src/open-mpi/docker/hostfile
 /src/open_mp/mp
+/src/avx2/avx2
