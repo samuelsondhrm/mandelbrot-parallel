@@ -101,63 +101,97 @@ pewarnaan. `Output` hanya mencakup `saveJPG`. Keduanya dicetak dalam milidetik.
 
 ## 4. Results and Evaluation
 
-Pengujian dan pengukuran performa akan dilakukan oleh anggota kelompok.
-Bagian ini perlu dilengkapi dengan hasil pengujian sebelum pengumpulan akhir.
+Pengujian dijalankan pada 5 Oktober 2026. Parameter resmi diambil langsung dari
+[`test_cases/TESTCASE.MD`](../../test_cases/TESTCASE.MD), tanpa mengurangi
+resolusi atau jumlah iterasi. Tabel berikut merangkum hasil pengukuran;
+contoh keluaran serial dan AVX2 disertakan sebagai gambar dalam laporan.
 
 ### 4.1 Correctness
 
-Bandingkan keluaran AVX2 dengan baseline serial untuk parameter yang sama dari
-[`test_cases/TESTCASE.MD`](../../test_cases/TESTCASE.MD). Lengkapi hasil perbandingan
-untuk ketujuh kasus resmi, termasuk contoh gambar serial dan AVX2.
+Serial dan AVX2 masing-masing dijalankan tiga kali per kasus. Setiap pasangan
+JPG didekode dengan OpenCV dan dibandingkan menggunakan
+`src/open-mpi/compare_images.cpp`: ukuran dan tipe harus sama, lalu
+`cv::norm(expected, actual, cv::NORM_INF)` harus bernilai nol. Seluruh 21
+pasangan menghasilkan nilai piksel hasil dekode yang identik.
 
-Isi kolom hasil dengan `identik` atau penjelasan perbedaan yang ditemukan.
+| Test case | Pengukuran 1 | Pengukuran 2 | Pengukuran 3 |
+|-----------|--------------|--------------|--------------|
+| `v1_sprint` | identik | identik | identik |
+| `v2_resolution` | identik | identik | identik |
+| `v3_abyss` | identik | identik | identik |
+| `v4_chaos` | identik | identik | identik |
+| `v5_needle` | identik | identik | identik |
+| `v6_denormal` | identik | identik | identik |
+| `v7_universal` | identik | identik | identik |
 
-| Test case | Serial vs AVX2 |
-|-----------|----------------|
-| `v1_sprint` | — |
-| `v2_resolution` | — |
-| `v3_abyss` | — |
-| `v4_chaos` | — |
-| `v5_needle` | — |
-| `v6_denormal` | — |
-| `v7_universal` | — |
+Contoh keluaran `v1_sprint` dari pengukuran ketiga:
 
 | Serial Output | AVX2 Output |
 |---------------|-------------|
-| Tambahkan gambar keluaran serial | Tambahkan gambar keluaran AVX2 untuk kasus yang sama |
+| ![Serial v1_sprint](output/images/v1_sprint_serial.jpg) | ![AVX2 v1_sprint](output/images/v1_sprint_avx2.jpg) |
+
+Pengujian tambahan juga lulus pada 15 pasangan gambar kecil/sprint dan 15 kasus
+input/output yang harus ditolak. Lebar 1 sampai 7 menguji loop scalar, batch
+empat lane, dan sisa 1 sampai 3 piksel. Kasus lain mencakup viewport campuran,
+interior, exterior, deep zoom, serta batas iterasi 1 dan 2. Tes gagal hanya
+lulus bila exit code bukan nol, pesan error sesuai, dan tidak ada ringkasan
+sukses. Input yang diperiksa meliputi angka salah format atau bersufiks,
+`nan`/`inf`, dimensi atau iterasi tidak positif, center atau viewport di luar
+batas, argumen tidak lengkap, dan direktori output yang tidak ada.
+
+Pembandingan ini memeriksa JPG hasil dekode. Buffer sebelum encoding dan
+counter iterasi tidak dibandingkan secara langsung, sehingga kesamaan JPG
+tidak membuktikan bahwa seluruh nilai antara juga identik.
 
 ### 4.2 Performance Comparison
 
-Lengkapi spesifikasi perangkat, perintah kompilasi, dan tabel waktu `Processing`
-serta `Output` untuk serial dan AVX2. Kedua program harus dijalankan pada
-perangkat fisik yang sama tanpa flag optimasi compiler.
+Kedua program dijalankan pada perangkat fisik yang sama. Untuk setiap kasus,
+urutannya adalah serial lalu AVX2, diulang tiga kali tanpa menjalankan renderer
+secara bersamaan. Waktu diambil dari laporan internal program, bukan dari
+shell `time`. Tidak ada pengukuran pemanasan khusus; tes regresi dijalankan
+sebelum benchmark. CPU affinity dan frekuensi CPU tidak dikunci.
 
 | Spesifikasi | Nilai |
 |-------------|-------|
-| CPU | — |
-| RAM | — |
-| Sistem operasi | — |
-| Compiler dan versi | — |
-| Versi OpenCV | — |
-| Perintah kompilasi serial | — |
-| Perintah kompilasi AVX2 | — |
-| Jumlah pengukuran per program per kasus | — |
-| Statistik yang digunakan (satu pengukuran/rerata/median) | — |
+| CPU | Intel Core i7-13620H, 10 core, 16 logical CPU, mendukung AVX2 |
+| RAM | 31 GiB menurut `free -h` |
+| Sistem operasi | Linux x86_64, kernel `7.2.8-2-cachyos` |
+| Compiler dan versi | g++ (GCC) 16.2.1 20260810 |
+| Versi OpenCV | 5.0.0 (`opencv5` dari `pkg-config`) |
+| Perintah build | `make -B build avx2 src/open-mpi/compare_images` |
+| Flag serial | `-std=c++17 -Wall -Wextra -Wpedantic` |
+| Flag AVX2 | Flag serial ditambah `-mavx2` |
+| Jumlah pengukuran per program per kasus | 3 |
+| Statistik yang digunakan | Median `Processing` dan median `Output` secara terpisah |
 
-Isi waktu dalam milidetik dari ringkasan program. `Total = Processing + Output`.
-Gunakan metode pengukuran yang sama untuk serial dan AVX2.
+Makefile memilih OpenCV 5 karena paket `opencv4` tidak tersedia pada mesin ini.
+Tidak digunakan `-O1`, `-O2`, `-O3`, atau flag optimasi lain. Perintah kompilasi
+yang setara dengan target Makefile pada mesin pengujian:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Wpedantic src/serial/serial.cpp $(pkg-config --cflags --libs opencv5) -o src/serial/serial
+g++ -std=c++17 -Wall -Wextra -Wpedantic -mavx2 src/avx2/avx2.cpp $(pkg-config --cflags --libs opencv5) -o src/avx2/avx2
+```
+
+Build serial mengeluarkan dua warning komentar dari header OpenCV 5
+`photo/ccm.hpp`; kompilasi ketiga executable tetap berhasil.
+
+Tabel berikut memakai milidetik. Kolom `Total` adalah jumlah median
+`Processing` dan median `Output`, bukan median durasi total tiap pengukuran.
+Median berasal dari tiga sampel untuk setiap versi dan setiap kasus, sehingga
+terdapat 42 pengukuran program secara keseluruhan.
 
 #### Serial Version
 
 | Test case | Processing (ms) | Output (ms) | Total (ms) |
 |-----------|----------------:|------------:|-----------:|
-| `v1_sprint` | — | — | — |
-| `v2_resolution` | — | — | — |
-| `v3_abyss` | — | — | — |
-| `v4_chaos` | — | — | — |
-| `v5_needle` | — | — | — |
-| `v6_denormal` | — | — | — |
-| `v7_universal` | — | — | — |
+| `v1_sprint` | 310 | 2 | 312 |
+| `v2_resolution` | 7061 | 96 | 7157 |
+| `v3_abyss` | 116 | 6 | 122 |
+| `v4_chaos` | 24499 | 7 | 24506 |
+| `v5_needle` | 2917 | 22 | 2939 |
+| `v6_denormal` | 23350 | 8 | 23358 |
+| `v7_universal` | 24650 | 99 | 24749 |
 
 #### Parallel Version (AVX2)
 
@@ -165,36 +199,54 @@ Implementasi menggunakan satu thread komputasi dengan empat lane `double`.
 
 | Test case | SIMD lanes | Processing (ms) | Output (ms) | Total (ms) |
 |-----------|-----------:|----------------:|------------:|-----------:|
-| `v1_sprint` | 4 | — | — | — |
-| `v2_resolution` | 4 | — | — | — |
-| `v3_abyss` | 4 | — | — | — |
-| `v4_chaos` | 4 | — | — | — |
-| `v5_needle` | 4 | — | — | — |
-| `v6_denormal` | 4 | — | — | — |
-| `v7_universal` | 4 | — | — | — |
+| `v1_sprint` | 4 | 274 | 2 | 276 |
+| `v2_resolution` | 4 | 6640 | 97 | 6737 |
+| `v3_abyss` | 4 | 33 | 6 | 39 |
+| `v4_chaos` | 4 | 16482 | 7 | 16489 |
+| `v5_needle` | 4 | 2435 | 23 | 2458 |
+| `v6_denormal` | 4 | 15721 | 8 | 15729 |
+| `v7_universal` | 4 | 18618 | 95 | 18713 |
 
 ### 4.3 Speedup and Efficiency
 
 `Speedup = Processing serial / Processing AVX2`.
 Waktu penyimpanan gambar tidak dimasukkan. Empat lane adalah kapasitas SIMD
 dalam satu thread; rumus efisiensi MPI/OpenMP berdasarkan jumlah proses atau
-thread tidak digunakan di sini. Lengkapi angka speedup dari hasil pengukuran.
+thread tidak digunakan di sini. Angka berikut adalah rasio median `Processing`,
+dibulatkan menjadi dua angka desimal.
 
 | Test case | Serial Processing (ms) | AVX2 Processing (ms) | Speedup |
 |-----------|-----------------------:|---------------------:|--------:|
-| `v1_sprint` | — | — | — |
-| `v2_resolution` | — | — | — |
-| `v3_abyss` | — | — | — |
-| `v4_chaos` | — | — | — |
-| `v5_needle` | — | — | — |
-| `v6_denormal` | — | — | — |
-| `v7_universal` | — | — | — |
+| `v1_sprint` | 310 | 274 | 1.13x |
+| `v2_resolution` | 7061 | 6640 | 1.06x |
+| `v3_abyss` | 116 | 33 | 3.52x |
+| `v4_chaos` | 24499 | 16482 | 1.49x |
+| `v5_needle` | 2917 | 2435 | 1.20x |
+| `v6_denormal` | 23350 | 15721 | 1.49x |
+| `v7_universal` | 24650 | 18618 | 1.32x |
 
 ## 5. Discussion
 
-Mask dan ekstraksi lane menambah pekerjaan yang tidak ada pada loop scalar.
-Tanpa optimasi compiler, biaya intrinsics dan penyimpanan temporer juga tetap
-terlihat. Penggunaan empat lane tidak menjamin percepatan empat kali.
+Median `Processing` AVX2 lebih kecil pada seluruh tujuh kasus. Percepatan
+terkecil ada pada `v2_resolution`, dari 7061 ms menjadi 6640 ms (1.06x).
+Viewport kasus ini berada jauh di sebelah kanan himpunan Mandelbrot, sehingga
+piksel cepat escape. Penyiapan batch, mask, ekstraksi lane, dan pewarnaan
+scalar menjadi bagian besar dari pekerjaan. Percobaan ini tidak memisahkan
+waktu tiap tahap, jadi kontribusi masing-masing overhead belum diukur.
+
+Pada `v4_chaos` dan `v6_denormal`, waktu turun dari 24499 ms menjadi 16482 ms
+dan dari 23350 ms menjadi 15721 ms. Keduanya memberi speedup sekitar 1.49x.
+Iterasi yang lebih panjang memberi lebih banyak pekerjaan untuk loop vektor,
+tetapi empat lane tetap tidak menghasilkan percepatan empat kali. Lane yang
+selesai lebih awal harus menunggu lane paling lama dalam batch, sementara
+smoothing dan palet tetap scalar. Build tanpa optimasi juga mempertahankan
+biaya penyimpanan temporer pada operasi intrinsics.
+
+`v3_abyss` memberi speedup tertinggi, 3.52x, dengan waktu 116 ms menjadi 33 ms.
+Seluruh viewport kasus ini berada di main cardioid dan menghasilkan gambar
+hitam. AVX2 dapat melewati satu batch interior tanpa iterasi atau pewarnaan
+tambahan karena buffer sudah hitam. Angka tersebut mengukur jalur pemeriksaan
+interior, sehingga tidak mewakili percepatan escape-time pada deep zoom.
 
 Implementasi mengurangi overhead dengan memindahkan pencatatan hasil dan counter
 ke kejadian escape saja, menyimpan kuadrat untuk iterasi berikutnya, menghitung
@@ -205,18 +257,25 @@ bagian atas register YMM untuk menghindari penalti transisi ke legacy SSE dalam
 pustaka. Intrinsic ini juga dipanggil sebelum loop sisa dan sebelum return.
 Ini mengikuti [panduan Intel tentang transisi AVX/SSE](https://www.intel.com/content/dam/develop/external/us/en/documents/11mc12-avoiding-2bavx-sse-2btransition-2bpenalties-2brh-2bfinal-809104.pdf).
 
-Lane yang sudah selesai tetap menganggur sampai lane terlama selesai. SIMD paling
-menguntungkan ketika empat lane memiliki pekerjaan yang cukup panjang dan mirip.
-
-Smoothing dan palet masih scalar, demikian pula I/O. Analisis hasil pengukuran,
-termasuk kasus yang lebih cepat atau lebih lambat dari serial, akan dilengkapi
-setelah pengujian kelompok selesai.
+Waktu penulisan JPG tidak ikut dihitung dalam speedup. Median `Output` pada
+kasus 8192x8192 berkisar 95 sampai 99 ms, sedangkan pada deep zoom 2160x2160
+hanya 7 sampai 8 ms. Tiga pengukuran membantu mengurangi pengaruh satu sampel
+yang menyimpang, tetapi belum cukup untuk menyatakan hasil berlaku pada mesin
+atau kondisi sistem lain. Urutan selalu serial lalu AVX2 dan scheduler bebas
+memilih core; pengaruh urutan, cache, dan frekuensi CPU belum diuji terpisah.
 
 ## 6. Conclusion
 
 Implementasi memproses empat piksel per batch dengan presisi `double`, mask
-aktif, dan pencatatan hasil escape per lane. Kesimpulan mengenai correctness
-dan percepatan akan dilengkapi berdasarkan hasil pengujian kelompok.
+aktif, dan pencatatan hasil escape per lane. Seluruh 21 pasangan JPG dari
+tujuh kasus resmi identik setelah dekode, dan tes regresi mencakup lebar yang
+tidak habis dibagi empat serta kegagalan input/output.
+
+Pada Intel Core i7-13620H yang digunakan, speedup median `Processing` berkisar
+1.06x sampai 3.52x. Dua kasus deep zoom mencatat sekitar 1.49x, sedangkan
+nilai tertinggi berasal dari kasus interior yang melewati iterasi utama.
+Hasil ini mendukung penggunaan SIMD untuk implementasi ini, dengan batasan
+bahwa pewarnaan dan penulisan JPG masih scalar.
 
 ## 7. Additional Notes
 
@@ -254,6 +313,22 @@ make build avx2
 ./src/avx2/avx2 <w> <h> <k> <cR> <cI> <vW> <output.jpg> > <output.txt>
 ```
 
+Contoh menjalankan dan membandingkan `v1_sprint` tanpa skrip tambahan:
+
+```bash
+make build avx2 src/open-mpi/compare_images
+./src/serial/serial 1024 1024 1000 -0.75 0.1 0.1 serial.jpg > serial.txt
+./src/avx2/avx2 1024 1024 1000 -0.75 0.1 0.1 avx2.jpg > avx2.txt
+./src/open-mpi/compare_images serial.jpg avx2.jpg
+```
+
+Exit code nol tanpa pesan dari pembanding berarti gambar hasil dekode identik.
+Gunakan parameter resmi yang sama untuk kedua program pada setiap kasus.
+Untuk mengulang pengukuran, jalankan serial lalu AVX2 tiga kali per kasus,
+simpan setiap stdout dengan nama berbeda, dan ambil median `Processing` serta
+`Output` secara terpisah. Bandingkan gambar pada setiap pasangan pengukuran;
+speedup memakai rasio median `Processing`.
+
 Build langsung sesuai spesifikasi juga didukung:
 
 ```bash
@@ -274,3 +349,19 @@ Ganti setiap placeholder dengan nilai parameter dan nama file yang diinginkan:
 | `<vW>` | Lebar viewport |
 | `<output.jpg>` | Nama file gambar keluaran |
 | `<output.txt>` | Nama file laporan keluaran |
+
+## 10. Pengumpulan dan demo
+
+Pengumpulan milestone 3 memakai source dan laporan pada `src/avx2/`, dengan
+tag `tucil-3` pada commit final sebelum 5 Oktober 2026 pukul 23.30 WIB.
+Status implementasi dan hasil pengujian tidak berarti tag sudah dibuat.
+
+Untuk demo, tampilkan `git status` dan `git log`, lakukan kompilasi, lalu
+jalankan dua kasus resmi yang sama pada serial dan AVX2 secara lokal.
+Tampilkan gambar, hasil pembandingan, waktu `Processing`, serta beberapa
+nilai elemen matriks/piksel yang sama pada kedua gambar (misalnya BGR pada
+sudut, pusat, dan tepi setelah dekode). Jelaskan pembagian empat lane, mask
+aktif, dan penanganan sisa piksel. Jika video memotong bagian menunggu
+eksekusi, timestamp mulai dan selesai harus tetap terlihat. Video seluruh
+tugas maksimal 20 menit dan dikumpulkan paling lambat 18 Oktober 2026
+pukul 19.30 WIB sesuai spesifikasi.

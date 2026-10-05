@@ -19,7 +19,7 @@ piksel dari parameter yang diberikan, lalu menyimpannya sebagai JPG.
 |---|-----------|-----------------|-----------|--------------------|-----------------|
 | 1 | Open MPI  | `src/open-mpi/` | `tucil-1` | 21 September 2026  | **Selesai**     |
 | 2 | OpenMP    | `src/open_mp/`  | `tucil-2` | 28 September 2026  | **Selesai**     |
-| 3 | AVX2      | `src/avx2/`     | `tucil-3` | 5 Oktober 2026     | Implementasi tersedia |
+| 3 | AVX2      | `src/avx2/`     | `tucil-3` | 5 Oktober 2026     | Implementasi dan pengujian selesai |
 | 4 | CUDA      | `src/cuda/`     | `tucil-4` | 12 Oktober 2026    | Belum dikerjakan |
 
 Baseline serial ada di `src/serial/` dan dipakai sebagai pembanding oleh semua
@@ -43,11 +43,15 @@ tugas kecil.
 - Strategi: pembagian baris dinamis antar-thread dalam satu proses dan satu
   buffer gambar bersama. `saveJPG` tetap dikerjakan setelah komputasi selesai.
 
-### Tugas Kecil 3 — AVX2
+### Tugas Kecil 3 — AVX2 (selesai)
 
 - Implementasi: `src/avx2/avx2.cpp`; empat lane `double`, mask aktif, dan counter AVX2.
 - Penjelasan implementasi dan cara menjalankan: [`src/avx2/README.md`](src/avx2/README.md).
-- Pengujian dan pengukuran performa akan dilengkapi oleh anggota kelompok.
+- Ketujuh test case diuji tiga kali; seluruh 21 pasangan gambar identik setelah
+  dekode. Speedup median `Processing` berkisar 1.06x sampai 3.52x pada Intel Core
+  i7-13620H, tanpa flag optimasi compiler.
+- Tabel waktu, metode pengukuran, dan pembandingan gambar ada di laporan AVX2.
+  Dua gambar `v1_sprint` yang ditampilkan tersimpan di `src/avx2/output/images/`.
 
 Folder `src/cuda/` masih berisi template README dan belum ada kode.
 
@@ -207,6 +211,21 @@ pesan error.
 dengan 1, 2, dan 4 thread pada kasus kecil dan `v1_sprint`, serta menguji
 input tidak valid dan kegagalan penulisan JPG. Semua render tes disimpan
 sementara dan tidak menimpa artefak benchmark.
+
+Untuk membandingkan hasil AVX2, gunakan pembanding yang sudah tersedia:
+
+```bash
+make build avx2 src/open-mpi/compare_images
+./src/serial/serial 1024 1024 1000 -0.75 0.1 0.1 serial.jpg > serial.txt
+./src/avx2/avx2 1024 1024 1000 -0.75 0.1 0.1 avx2.jpg > avx2.txt
+./src/open-mpi/compare_images serial.jpg avx2.jpg
+```
+
+Pembanding tidak memerlukan MPI. Exit code nol tanpa pesan berarti ukuran,
+tipe, dan nilai piksel JPG hasil dekode identik. Ulangi dengan parameter
+ketujuh kasus di `test_cases/TESTCASE.MD`; untuk pengukuran performa, jalankan
+serial dan AVX2 berurutan pada mesin yang sama dan bandingkan `Processing`.
+Metode dan hasil tiga pengukuran per kasus dijelaskan di laporan AVX2.
 
 ## Cluster Open MPI dengan Docker Compose
 
