@@ -26,7 +26,7 @@ help:
 	  'make build        Build the serial renderer.' \
 	  'make mpi          Build the Open MPI renderer.' \
 	  'make openmp       Build the OpenMP renderer.' \
-	  'make avx2         Build the AVX2 renderer.' \
+	  'make avx2         Build the AVX2 SIMD renderer (requires AVX2 CPU).' \
 	  'make test-mpi     Compare decoded serial and MPI images.' \
 	  'make test-openmp  Compare decoded serial and OpenMP images.' \
 	  'make format       Format C++ source files in place.' \
