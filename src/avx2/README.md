@@ -173,16 +173,10 @@ misses, or hardware profiles, so the explanations are not causal measurements.
 
 ### 4.3 Historical pre-O2 comparison
 
-The original `output/` directory contained the same 82 files as the existing
-`output-pre-o2/` archive; their SHA-256 manifests were verified equal before
-the successful run was promoted. The old `output/` was retained as
-[`output-legacy-pre-o2/`](output-legacy-pre-o2/). The incomplete
-[`output-o2/`](output-o2/) was also left untouched. Its existing contents do
-not have a `summary.csv` and are not the final evidence.
-
-Comparing AVX2 Processing medians in `output-pre-o2/summary.csv` and the current
-`output/summary.csv` gives historical pre/current ratios of **1.86×–4.71×**
-and observed time reductions of **46.2%–78.8%**:
+[`output-pre-o2/`](output-pre-o2/) contains the complete benchmark without
+`-O2`; [`output/`](output/) contains the final `-O2 -mavx2` benchmark.
+Their [historical](output-pre-o2/summary.csv) and [current](output/summary.csv)
+Processing medians compare as follows:
 
 | Case | Pre-O2 AVX2 | Current AVX2 O2 | Pre/current ratio | Observed reduction |
 |---|---:|---:|---:|---:|
@@ -194,9 +188,12 @@ and observed time reductions of **46.2%–78.8%**:
 | `v6_denormal` | 15721 ms | 3438 ms | 4.57× | 78.1% |
 | `v7_universal` | 18618 ms | 5378 ms | 3.46× | 71.1% |
 
-This is an observational comparison of two benchmark runs, not an isolated
-causal estimate of `-O2`; run conditions and other sources of variation were
-not controlled between the runs.
+The final AVX2 run was faster in every case: **1.86×–4.71×**, or **46.2%–78.8%**
+less Processing time. The largest improvement was `v3_abyss`; the smallest was
+`v2_resolution`. Lower compiler overhead is a plausible contributor, while
+scalar coloring and short escape loops can limit the gain. Both builds already
+use SIMD; these separate runs do not isolate the effect of `-O2` from system
+variation. This ratio compares AVX2 before/after optimization, not AVX2 to serial.
 
 ### 4.4 Visual inspection and image comparison
 
@@ -218,9 +215,8 @@ pairs are in [`output/images/`](output/images/).
 | `v7_universal` | 8192×8192 / 8192×8192 | 0 | 0 / 67,108,864 | Orange field with intricate bright fractal branches/spirals clustered in the upper-left quadrant. |
 
 Representative pairs show identical renderings; there are no visible differences
-to attribute to SIMD. These links point to local, deliberately uncommitted
-benchmark evidence, so they are available in this working repository but not
-in a fresh checkout of the submission commit.
+to attribute to SIMD. The images, logs, and timings for both complete benchmark
+runs are committed in `output/` and `output-pre-o2/`.
 
 | Case | Serial | AVX2 |
 |---|---|---|
@@ -286,7 +282,7 @@ ratios are observational rather than controlled causal estimates.
 
 Requirements: x86 CPU and OS with AVX2, C++17 compiler, GNU Make, `pkg-config`,
 and OpenCV development headers/libraries for `core` and `imgcodecs`.
-Benchmark scripts, `TESTING.md`, new output artifacts, and Makefile convenience
+Benchmark scripts, `TESTING.md`, and Makefile convenience
 changes are retained locally rather than included in the submission commit.
 The standalone compile command below does not depend on those local helpers.
 
