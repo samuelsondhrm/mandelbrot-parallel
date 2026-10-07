@@ -1,0 +1,36 @@
+make[1]: Entering directory '/home/nicholaswisee/Code/projects/tugas-kecil-if-3130-sistem-paralel-dan-terdistribusi-panitia-lapangan-zona-k-1'
+bash src/avx2/test_avx2.sh
+PASS decoded pixels: width-1
+PASS decoded pixels: width-2
+PASS decoded pixels: width-3
+PASS decoded pixels: width-4
+PASS decoded pixels: width-5
+PASS decoded pixels: width-6
+PASS decoded pixels: width-7
+PASS decoded pixels: odd_height
+PASS decoded pixels: mixed_viewport
+PASS decoded pixels: interior
+PASS decoded pixels: exterior
+PASS decoded pixels: iteration_one
+PASS decoded pixels: iteration_two
+PASS decoded pixels: deep_zoom
+PASS decoded pixels: sprint
+PASS rejected input/output: missing_args
+PASS rejected input/output: malformed_numeric
+PASS rejected input/output: trailing_numeric
+PASS rejected input/output: nonfinite-nan
+PASS rejected input/output: nonfinite-inf
+PASS rejected input/output: nonfinite--inf
+PASS rejected input/output: range-0
+PASS rejected input/output: range-1
+PASS rejected input/output: range-2
+PASS rejected input/output: center_low
+PASS rejected input/output: viewport_high
+PASS rejected input/output: viewport_zero
+PASS rejected input/output: center_imag_high
+PASS rejected input/output: negative_iterations
+PASS rejected input/output: missing_parent
+AVX2 decoded-pixel comparisons and error checks passed.
+python3 -B src/avx2/test_benchmark.py
+Benchmark case and timing parser checks passed.
+make[1]: Leaving directory '/home/nicholaswisee/Code/projects/tugas-kecil-if-3130-sistem-paralel-dan-terdistribusi-panitia-lapangan-zona-k-1'
