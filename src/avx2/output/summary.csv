@@ -1,0 +1,8 @@
+case,serial_processing_median_ms,serial_output_median_ms,serial_total_median_components_ms,avx2_processing_median_ms,avx2_output_median_ms,avx2_total_median_components_ms,processing_speedup
+v1_sprint,384,2,386,70,2,72,5.485714
+v2_resolution,8129,109,8238,3575,109,3684,2.273846
+v3_abyss,132,7,139,7,7,14,18.857143
+v4_chaos,28686,8,28694,3781,9,3790,7.586882
+v5_needle,3424,26,3450,1032,26,1058,3.317829
+v6_denormal,25610,8,25618,3438,8,3446,7.449098
+v7_universal,25097,96,25193,5378,94,5472,4.666605

@@ -1,0 +1,25 @@
+7 official cases x 3 repetitions = 21 decoded-image comparisons
+v1_sprint run 1: serial vs AVX2 identical (decoded pixels)
+v1_sprint run 2: serial vs AVX2 identical (decoded pixels)
+v1_sprint run 3: serial vs AVX2 identical (decoded pixels)
+v2_resolution run 1: serial vs AVX2 identical (decoded pixels)
+v2_resolution run 2: serial vs AVX2 identical (decoded pixels)
+v2_resolution run 3: serial vs AVX2 identical (decoded pixels)
+v3_abyss run 1: serial vs AVX2 identical (decoded pixels)
+v3_abyss run 2: serial vs AVX2 identical (decoded pixels)
+v3_abyss run 3: serial vs AVX2 identical (decoded pixels)
+v4_chaos run 1: serial vs AVX2 identical (decoded pixels)
+v4_chaos run 2: serial vs AVX2 identical (decoded pixels)
+v4_chaos run 3: serial vs AVX2 identical (decoded pixels)
+v5_needle run 1: serial vs AVX2 identical (decoded pixels)
+v5_needle run 2: serial vs AVX2 identical (decoded pixels)
+v5_needle run 3: serial vs AVX2 identical (decoded pixels)
+v6_denormal run 1: serial vs AVX2 identical (decoded pixels)
+v6_denormal run 2: serial vs AVX2 identical (decoded pixels)
+v6_denormal run 3: serial vs AVX2 identical (decoded pixels)
+v7_universal run 1: serial vs AVX2 identical (decoded pixels)
+v7_universal run 2: serial vs AVX2 identical (decoded pixels)
+v7_universal run 3: serial vs AVX2 identical (decoded pixels)
+Overall status: PASS
+21/21 decoded serial-AVX2 image pairs are pixel-identical.
+This does not establish equality of internal floating-point intermediates.
