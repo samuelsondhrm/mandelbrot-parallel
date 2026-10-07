@@ -18,8 +18,9 @@ OPENMP_SOURCE := src/open_mp/mp.cpp
 OPENMP_TEST := src/open_mp/test_openmp.sh
 AVX2 := src/avx2/avx2
 AVX2_SOURCE := src/avx2/avx2.cpp
+AVX2_TEST := src/avx2/test_avx2.sh
 
-.PHONY: help build mpi openmp avx2 test-mpi test-openmp format format-check clean
+.PHONY: help build mpi openmp avx2 test-mpi test-openmp test-avx2 format format-check clean
 
 help:
 	@printf '%s\n' \
@@ -53,8 +54,9 @@ $(OPENMP): $(OPENMP_SOURCE)
 
 avx2: $(AVX2)
 
+# -O2 is allowed for AVX2 only (QnA #22); the serial baseline stays unoptimized.
 $(AVX2): $(AVX2_SOURCE)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -mavx2 $< $(LDLIBS) -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -O2 -mavx2 $< $(LDLIBS) -o $@
 
 $(MPI_COMPARATOR): $(MPI_COMPARATOR_SOURCE)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LDLIBS) -o $@
@@ -64,6 +66,9 @@ test-mpi: $(SERIAL) $(MPI) $(MPI_COMPARATOR)
 
 test-openmp: $(SERIAL) $(OPENMP) $(MPI_COMPARATOR)
 	bash $(OPENMP_TEST)
+
+test-avx2: $(SERIAL) $(AVX2) $(MPI_COMPARATOR)
+	bash $(AVX2_TEST)
 
 format:
 	clang-format -i --style=file $(SERIAL_SOURCE) $(MPI_SOURCE) \
