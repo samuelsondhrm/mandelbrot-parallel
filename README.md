@@ -19,7 +19,7 @@ piksel dari parameter yang diberikan, lalu menyimpannya sebagai JPG.
 |---|-----------|-----------------|-----------|--------------------|-----------------|
 | 1 | Open MPI  | `src/open-mpi/` | `tucil-1` | 21 September 2026  | **Selesai**     |
 | 2 | OpenMP    | `src/open_mp/`  | `tucil-2` | 28 September 2026  | **Selesai**     |
-| 3 | AVX2      | `src/avx2/`     | `tucil-3` | 5 Oktober 2026     | Implementasi dan pengujian selesai |
+| 3 | AVX2      | `src/avx2/`     | `tucil-3` | 7 Oktober 2026     | Implementasi dan pengujian selesai |
 | 4 | CUDA      | `src/cuda/`     | `tucil-4` | 12 Oktober 2026    | Belum dikerjakan |
 
 Baseline serial ada di `src/serial/` dan dipakai sebagai pembanding oleh semua
@@ -47,9 +47,10 @@ tugas kecil.
 
 - Implementasi: `src/avx2/avx2.cpp`; empat lane `double`, mask aktif, dan counter AVX2.
 - Penjelasan implementasi dan cara menjalankan: [`src/avx2/README.md`](src/avx2/README.md).
-- Ketujuh test case diuji tiga kali; seluruh 21 pasangan gambar identik setelah
-  dekode. Speedup median `Processing` berkisar 1.06x sampai 3.52x pada Intel Core
-  i7-13620H, tanpa flag optimasi compiler.
+- Dikompilasi dengan `-O2 -mavx2` sesuai revisi spesifikasi (QnA #22); serial
+  tetap tanpa flag optimasi. Hasil AVX2 identik dengan serial setelah dekode.
+- Speedup median `Processing`: TODO setelah benchmark ulang pada Intel Core
+  i7-13620H.
 - Tabel waktu, metode pengukuran, dan pembandingan gambar ada di laporan AVX2.
   Dua gambar `v1_sprint` yang ditampilkan tersimpan di `src/avx2/output/images/`.
 
@@ -98,9 +99,10 @@ make help          # daftar perintah
 make build         # build baseline serial
 make mpi           # build versi Open MPI
 make openmp        # build versi OpenMP
-make avx2          # build versi AVX2
+make avx2          # build versi AVX2 (-O2 -mavx2)
 make test-mpi      # bandingkan gambar serial dan Open MPI piksel demi piksel
 make test-openmp   # render ulang dan bandingkan gambar serial dan OpenMP
+make test-avx2     # render ulang dan bandingkan gambar serial dan AVX2
 make format-check  # cek format C++ tanpa mengubah file
 make format        # format file C++ di tempat
 make clean         # hapus hasil build dan keluaran serial
@@ -113,8 +115,10 @@ jika tidak `opencv5`. Untuk memaksa paket tertentu:
 make OPENCV_PKG=opencv4 build
 ```
 
-Kompilasi tidak memakai flag optimasi compiler (`-O1`, `-O2`, dan sejenisnya),
-sesuai spesifikasi tugas.
+Serial, Open MPI, dan OpenMP dikompilasi tanpa flag optimasi compiler (`-O1`,
+`-O2`, dan sejenisnya), sesuai spesifikasi tugas. Implementasi AVX2 dikompilasi
+dengan `-O2 -mavx2` sesuai revisi spesifikasi Tucil 3 (QnA #22); alasannya
+dijelaskan di [`src/avx2/README.md`](src/avx2/README.md).
 
 ## Menjalankan
 
