@@ -20,7 +20,7 @@ piksel dari parameter yang diberikan, lalu menyimpannya sebagai JPG.
 | 1 | Open MPI  | `src/open-mpi/` | `tucil-1` | 21 September 2026  | **Selesai**     |
 | 2 | OpenMP    | `src/open_mp/`  | `tucil-2` | 28 September 2026  | **Selesai**     |
 | 3 | AVX2      | `src/avx2/`     | `tucil-3` | 7 Oktober 2026     | Implementasi dan pengujian selesai |
-| 4 | CUDA      | `src/cuda/`     | `tucil-4` | 12 Oktober 2026    | Belum dikerjakan |
+| 4 | CUDA      | `src/cuda/`     | `tucil-4` | 12 Oktober 2026    | Implementasi sudah ada |
 
 Baseline serial ada di `src/serial/` dan dipakai sebagai pembanding oleh semua
 tugas kecil.
@@ -54,7 +54,10 @@ tugas kecil.
 - Tabel waktu, metode pengukuran, dan pembandingan gambar ada di laporan AVX2.
   Dua gambar `v1_sprint` yang ditampilkan tersimpan di `src/avx2/output/images/`.
 
-Folder `src/cuda/` masih berisi template README dan belum ada kode.
+### Tugas Kecil 4 — CUDA
+
+- Implementasi: `src/cuda/cuda.cu`; satu thread GPU per piksel, blok 32 × 8.
+- Laporan dan petunjuk: [`src/cuda/README.md`](src/cuda/README.md).
 
 ## Struktur Repository
 
@@ -79,6 +82,7 @@ Setiap folder tugas kecil memiliki `README.md` berisi laporan masing-masing.
 - Open MPI (`mpic++`, `mpirun`) untuk target `mpi`
 - Compiler dengan dukungan OpenMP (`-fopenmp`) untuk target `openmp`
 - CPU x86 dengan dukungan AVX2 untuk target `avx2`
+- CUDA Toolkit (`nvcc`) dan GPU NVIDIA untuk target `cuda`
 - `clang-format` untuk target `format` dan `format-check`
 - Docker dengan Docker Compose (opsional, untuk cluster Open MPI multi-node)
 
@@ -100,6 +104,9 @@ make build         # build baseline serial
 make mpi           # build versi Open MPI
 make openmp        # build versi OpenMP
 make avx2          # build versi AVX2 (-O2 -mavx2)
+make cuda          # build CUDA (memerlukan nvcc dan GPU NVIDIA untuk run)
+make test-cuda     # tes correctness CUDA, memerlukan Python 3
+make benchmark-cuda # 7 kasus resmi, 3 pengukuran serial/CUDA per kasus
 make test-mpi      # bandingkan gambar serial dan Open MPI piksel demi piksel
 make test-openmp   # render ulang dan bandingkan gambar serial dan OpenMP
 make test-avx2     # render ulang dan bandingkan gambar serial dan AVX2
