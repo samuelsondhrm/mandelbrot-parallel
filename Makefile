@@ -3,9 +3,9 @@ OPENCV_PKG ?= $(shell pkg-config --exists opencv4 && echo opencv4 || echo opencv
 CXX ?= g++
 MPICXX ?= mpic++
 NVCC ?= nvcc
-# QnA #28: nvcc disamakan -O3. -arch=native = kode untuk GPU yang dipakai (tanpa JIT).
+# -arch=native targets the installed GPU; --fmad=false avoids fused multiply-add.
 # --fmad=false: tanpa FMA agar pembulatan sama dengan serial x86.
-NVCCFLAGS ?= -std=c++17 -O3 -arch=native --fmad=false
+NVCCFLAGS ?= -std=c++17 -arch=native --fmad=false
 CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic
 CPPFLAGS += $(shell pkg-config --cflags $(OPENCV_PKG))
 LDLIBS += $(shell pkg-config --libs $(OPENCV_PKG))
