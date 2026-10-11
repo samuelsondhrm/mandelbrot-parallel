@@ -46,6 +46,12 @@ def compare(serial_image, cuda_image):
     return result.returncode == 0, result.stderr.strip()
 
 
+def record_comparison(path, identical, detail):
+    path.write_text(
+        f"status={'IDENTICAL' if identical else 'DIFFERENT'}\n{detail}\n"
+    )
+
+
 def expect_failure(params, directory, message):
     result = subprocess.run(
         [str(CUDA), *map(str, params), str(directory / "invalid.jpg")],
@@ -84,6 +90,10 @@ def quick_tests(directory):
 
     for params, message in [
         (["nope", 5, 64, 0, 0, 0.5], "invalid numeric input"),
+        (["17px", 5, 64, 0, 0, 0.5], "invalid numeric input"),
+        ([17, 5, 64, "0tail", 0, 0.5], "invalid numeric input"),
+        ([17, 5, 64, 0, 0, "0.5tail"], "invalid numeric input"),
+        ([2147483647, 2147483647, 1, 0, 0, 0.5], "image dimensions overflow"),
         ([17, 5, 64, "nan", 0, 0.5], "parameters out of range"),
         ([17, 5, 64, 0, "inf", 0.5], "parameters out of range"),
         ([0, 5, 64, 0, 0, 0.5], "parameters out of range"),
@@ -95,6 +105,12 @@ def quick_tests(directory):
         expect_failure(params, directory, message)
     expect_failure([17, 5, 64, 0, 0, 0.5], directory / "missing",
                    "failed to write JPG")
+    extra = subprocess.run(
+        [str(CUDA), "17", "5", "64", "0", "0", "0.5", str(directory / "extra.jpg"), "unexpected"],
+        capture_output=True, text=True,
+    )
+    if extra.returncode == 0:
+        raise RuntimeError("Argumen CLI tambahan tidak ditolak")
     print("PASS validasi input dan kegagalan output", flush=True)
     if failures:
         raise RuntimeError("Piksel berbeda pada: " + ", ".join(failures))
@@ -159,6 +175,7 @@ def benchmark(directory, repeats):
                     cuda = render(CUDA, params, cuda_image)
                     serial = render(SERIAL, params, serial_image)
                 identical, detail = compare(serial_image, cuda_image)
+                record_comparison(cuda_image.with_suffix(".comparison.txt"), identical, detail)
                 all_identical = all_identical and identical
                 writer.writerow([label, run, serial["Processing"], serial["Output"],
                                  cuda["Processing"], cuda["Kernel"], cuda["Memcpy"],

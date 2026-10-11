@@ -128,8 +128,7 @@ Image mandelbrot(int w, int h, int k, double cR, double cI, double vW,
 
     // 32 x 8 = 256 thread per blok; grid menutupi seluruh gambar.
     dim3 threads(32, 8);
-    dim3 blocks((w + threads.x - 1) / threads.x,
-                (h + threads.y - 1) / threads.y);
+    dim3 blocks((w - 1) / threads.x + 1, (h - 1) / threads.y + 1);
 
     auto k0 = Clock::now();
     mandelbrotKernel<<<blocks, threads>>>(d_pixels, w, h, k, cR, cI, vW, vH);
@@ -147,7 +146,7 @@ Image mandelbrot(int w, int h, int k, double cR, double cI, double vW,
 }
 
 int main(int argc, char *argv[]) {
-    if (argc < 8) {
+    if (argc != 8) {
         std::cerr << "Usage: ./cuda <w> <h> <k> <cR> <cI> <vW> <output.jpg> "
                      "> <output.txt>\n";
         return 1;
@@ -156,12 +155,19 @@ int main(int argc, char *argv[]) {
     int w, h, k;
     double cR, cI, vW;
     try {
-        w = std::stoi(argv[1]);
-        h = std::stoi(argv[2]);
-        k = std::stoi(argv[3]);
-        cR = std::stod(argv[4]);
-        cI = std::stod(argv[5]);
-        vW = std::stod(argv[6]);
+        size_t consumed = 0;
+        w = std::stoi(argv[1], &consumed);
+        if (consumed != std::string(argv[1]).size()) throw std::invalid_argument("w");
+        h = std::stoi(argv[2], &consumed);
+        if (consumed != std::string(argv[2]).size()) throw std::invalid_argument("h");
+        k = std::stoi(argv[3], &consumed);
+        if (consumed != std::string(argv[3]).size()) throw std::invalid_argument("k");
+        cR = std::stod(argv[4], &consumed);
+        if (consumed != std::string(argv[4]).size()) throw std::invalid_argument("cR");
+        cI = std::stod(argv[5], &consumed);
+        if (consumed != std::string(argv[5]).size()) throw std::invalid_argument("cI");
+        vW = std::stod(argv[6], &consumed);
+        if (consumed != std::string(argv[6]).size()) throw std::invalid_argument("vW");
     } catch (const std::exception &) {
         std::cerr << "Error: invalid numeric input.\n";
         return 1;
@@ -172,6 +178,11 @@ int main(int argc, char *argv[]) {
     if (w <= 0 || h <= 0 || k <= 0 || !(cR >= -2.0 && cR <= 2.0) ||
         !(cI >= -2.0 && cI <= 2.0) || !(vW > 0.0 && vW <= 2.25)) {
         std::cerr << "Error: parameters out of range.\n";
+        return 1;
+    }
+    if (static_cast<size_t>(w) >
+        std::vector<unsigned char>().max_size() / 3 / static_cast<size_t>(h)) {
+        std::cerr << "Error: image dimensions overflow.\n";
         return 1;
     }
 
