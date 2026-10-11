@@ -1,0 +1,10 @@
+python3 src/cuda/test_cuda.py
+PASS one_pixel: 
+PASS partial_block: 
+PASS multiple_blocks: 
+PASS interior: 
+PASS escape: 
+PASS last_iteration: 
+PASS deep_zoom: 
+PASS sprint: 
+PASS validasi input dan kegagalan output

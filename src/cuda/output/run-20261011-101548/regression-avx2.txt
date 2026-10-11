@@ -1,0 +1,2 @@
+bash src/avx2/test_avx2.sh
+AVX2 decoded-pixel comparisons passed.

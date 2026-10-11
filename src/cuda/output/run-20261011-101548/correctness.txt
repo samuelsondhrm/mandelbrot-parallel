@@ -1,0 +1,59 @@
+CUDA correctness and final official benchmark record
+Date: 2026-10-11
+
+Fresh build command (exit 0):
+  make -B CXX=g++ NVCC=nvcc build cuda src/open-mpi/compare_images
+Build command/output: build.txt
+
+Quick PNG correctness command (exit 0):
+  make test-cuda
+Result: eight serial/CUDA decoded-PNG pairs PASS. Includes non-block dimensions,
+interior/escape and deep zoom; malformed numeric suffixes, excess CLI arguments,
+NaN/infinity, range errors, max-size image dimensions, and unwritable output
+were rejected as expected. No PNG tolerance was applied.
+Output: regression-cuda.txt
+
+Overflow regression was run before the production guard and failed as expected:
+  python3 src/cuda/test_cuda.py
+  Input invalid tidak ditolak dengan benar: [2147483647, 2147483647, 1, 0, 0, 0.5]
+After adding the preflight guard, the fresh build and make test-cuda passed.
+
+Official benchmark command (exit 0):
+  python3 src/cuda/test_cuda.py --benchmark --repeats 3 --output src/cuda/output/run-20261011-101548
+Result: all seven unchanged rows from test_cases/TESTCASE.MD × three sequential
+Serial/CUDA pairs = 21 comparisons. All 21 rendered successfully and all 21
+decoded JPG comparisons are exact (same dimensions/type, zero differing
+channels). Per-pair comparator status is in CUDA/*.comparison.txt; every
+renderer stdout and stderr is retained as its corresponding .txt and
+.stderr.txt file. Raw timing samples: measurements.csv. Component medians and
+Processing speedups: summary.csv. Human-readable speedup table: summary.md.
+AVX2 regression command (exit 0): make test-avx2; output regression-avx2.txt.
+
+Comparator exit and decoded result, from the successful harness return values:
+v1_sprint run 1: exit=0 identical
+v1_sprint run 2: exit=0 identical
+v1_sprint run 3: exit=0 identical
+v2_resolution run 1: exit=0 identical
+v2_resolution run 2: exit=0 identical
+v2_resolution run 3: exit=0 identical
+v3_abyss run 1: exit=0 identical
+v3_abyss run 2: exit=0 identical
+v3_abyss run 3: exit=0 identical
+v4_chaos run 1: exit=0 identical
+v4_chaos run 2: exit=0 identical
+v4_chaos run 3: exit=0 identical
+v5_needle run 1: exit=0 identical
+v5_needle run 2: exit=0 identical
+v5_needle run 3: exit=0 identical
+v6_denormal run 1: exit=0 identical
+v6_denormal run 2: exit=0 identical
+v6_denormal run 3: exit=0 identical
+v7_universal run 1: exit=0 identical
+v7_universal run 2: exit=0 identical
+v7_universal run 3: exit=0 identical
+Overall: PASS; 21/21 comparator exits 0 and decoded image pairs identical.
+
+No processing was changed after the final benchmark. Source hashes in
+environment.txt identify the exact serial, CUDA, test harness, and Makefile
+inputs used for the final run. CUDA initialization remains outside Processing;
+buffer allocation, kernel, transfer, and free remain inside it.
