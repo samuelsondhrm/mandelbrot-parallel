@@ -1,0 +1,18 @@
+================ Mandelbrot Fractal Rendering ================
+Program Type : CUDA
+------------------------------------------------------
+Width        : 8192
+Height       : 8192
+Max Iteration: 20000
+Center Real  : -0.088
+Center Imag  : 0.654
+View Width   : 0.001
+------------------------------------------------------
+Timing (ms)
+  Processing : 767
+    Alloc    : 0
+    Kernel   : 688
+    Memcpy   : 15
+    Free     : 0
+  Output     : 105
+======================================================

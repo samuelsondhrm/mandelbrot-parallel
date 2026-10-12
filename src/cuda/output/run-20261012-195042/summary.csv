@@ -1,0 +1,8 @@
+case,runs,serial_processing_median_ms,serial_output_median_ms,serial_total_median_ms,cuda_processing_median_ms,cuda_output_median_ms,cuda_total_median_ms,cuda_alloc_median_ms,cuda_kernel_median_ms,cuda_memcpy_median_ms,cuda_free_median_ms,processing_speedup,identical_pairs
+v1_sprint,3,141,2,143,22,2,24,0,21,0,0,6.41,3
+v2_resolution,3,4101,104,4205,331,108,439,0,249,15,0,12.39,3
+v3_abyss,3,17,7,24,8,6,14,0,2,1,0,2.12,3
+v4_chaos,3,12010,7,12017,582,8,590,0,576,1,0,20.64,3
+v5_needle,3,1638,25,1663,126,25,151,0,105,4,0,13.00,3
+v6_denormal,3,11201,7,11208,562,8,570,0,556,1,0,19.93,3
+v7_universal,3,12690,104,12794,767,105,872,0,688,15,0,16.54,3

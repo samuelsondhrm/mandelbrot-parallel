@@ -1,0 +1,33 @@
+CUDA benchmark and verification record
+Run started: 2026-10-12T19:50:42+07:00
+
+Benchmark command (exit 0):
+  python3 src/cuda/test_cuda.py --benchmark --repeats 3 --output src/cuda/output/run-20261012-195042
+  Result: seven official cases x three sequential serial/CUDA runs; 21/21 decoded JPGs identical.
+  Raw samples: measurements.csv; medians: summary.csv and summary.md.
+  Full process output and errors: Serial/*.txt, Serial/*.stderr.txt, CUDA/*.txt, CUDA/*.stderr.txt.
+  Per-pair comparator output: CUDA/*.comparison.txt.
+
+Archive verification (exit 0):
+  python3 src/cuda/verify.py src/cuda/output/run-20261012-195042
+  Rechecked 21 pixel comparisons; checked raw-row and log timing agreement, all image/log artifacts,
+  source hashes, matched build flags, and summary.md numbers; generated and re-read summary.csv.
+
+CUDA regression (exit 0):
+  make test-cuda
+  Eight serial/CUDA PNG pairs passed; invalid inputs, extra arguments, and failed output rejected.
+
+Build-profile regression (exit 0):
+  python3 test_build_profiles.py
+  CUDA -O3 build profile and test targets passed.
+
+Formatting (exit 0):
+  clang-format -i --style=file src/cuda/cuda.cu
+  make format-check
+  CUDA source formatting only; no behavior change. environment.txt hashes identify exact benchmark inputs
+  before this post-run formatting operation.
+
+Diagnostics:
+  src/cuda/verify.py: no diagnostics.
+  LSP has no configured server for .cu or .md files; clang-format and the compile/test commands above
+  provide source validation for CUDA. No errors were reported by the available tools.

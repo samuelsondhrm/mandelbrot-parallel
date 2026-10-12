@@ -1,0 +1,4 @@
+Started: 2026-10-12T19:50:42+07:00
+Command: python3 src/cuda/test_cuda.py --benchmark --repeats 3 --output src/cuda/output/run-20261012-195042
+Build performed by runner: make -B build-o3 cuda src/open-mpi/compare_images
+Profiles: g++ -std=c++17 -Wall -Wextra -Wpedantic -O3 (serial); nvcc -std=c++17 -arch=native --fmad=false -O3 (CUDA); both use double.
