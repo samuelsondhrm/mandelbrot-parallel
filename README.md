@@ -83,6 +83,8 @@ Setiap folder tugas kecil memiliki `README.md` berisi laporan masing-masing.
 - Compiler dengan dukungan OpenMP (`-fopenmp`) untuk target `openmp`
 - CPU x86 dengan dukungan AVX2 untuk target `avx2`
 - CUDA Toolkit (`nvcc`) dan GPU NVIDIA untuk target `cuda`
+- Perbandingan lintas-milestone wajib dilakukan pada perangkat fisik yang sama;
+  gunakan execution environment yang sama bila memungkinkan.
 - `clang-format` untuk target `format` dan `format-check`
 - Docker dengan Docker Compose (opsional, untuk cluster Open MPI multi-node)
 
@@ -101,6 +103,7 @@ brew install open-mpi pkg-config opencv
 ```bash
 make help          # daftar perintah
 make build         # build baseline serial
+make build-o3      # build serial -O3 sebagai baseline CPU CUDA
 make mpi           # build versi Open MPI
 make openmp        # build versi OpenMP
 make avx2          # build versi AVX2 (-O2 -mavx2)
@@ -126,6 +129,9 @@ Serial, Open MPI, dan OpenMP dikompilasi tanpa flag optimasi compiler (`-O1`,
 `-O2`, dan sejenisnya), sesuai spesifikasi tugas. Implementasi AVX2 dikompilasi
 dengan `-O2 -mavx2` sesuai revisi spesifikasi Tucil 3 (QnA #22); alasannya
 dijelaskan di [`src/avx2/README.md`](src/avx2/README.md).
+
+CUDA dan baseline serial CPU untuk benchmark CUDA sama-sama memakai `-O3`.
+Runner CUDA membangun ulang kedua profil sebelum menjalankan tes atau benchmark.
 
 ## Menjalankan
 

@@ -92,13 +92,11 @@ mandelbrotKernel<<<blocks, threads>>>(d_pixels, w, h, k, cR, cI, vW, vH);
 
 Rumus koordinat, palet Ember, pemeriksaan interior, dan smoothing mengikuti
 baseline. Presisi tetap `double`, terutama untuk viewport deep zoom.
-Flag build: `nvcc -std=c++17 -arch=native --fmad=false`.
+Flag build: `nvcc -std=c++17 -O3 -arch=native --fmad=false`; the CPU serial
+baseline uses `g++ -O3`. Both retain `double` precision.
 
-- Tidak mencantumkan flag optimasi eksplisit untuk CUDA. Dokumen spesifikasi
-  yang tersedia tidak memuat jawaban QnA #28, sehingga klaim sebelumnya bahwa
-  `-O3` diwajibkan tidak dapat diverifikasi. Menghapus flag tersebut hanya
-  menghindari permintaan eksplisit `-O3`; ini **bukan** klaim bahwa optimasi
-  device NVCC dinonaktifkan.
+- `-O3` is used for both CPU and CUDA builds, so the comparison does not
+  intentionally give one implementation a higher optimization level.
 - `-arch=native`: nvcc membuat kode mesin untuk GPU yang terpasang, sehingga
   driver tidak perlu mengompilasi PTX (JIT) saat program dijalankan.
 - `--fmad=false`: perkalian dan penjumlahan tidak digabung menjadi FMA, karena
@@ -108,16 +106,20 @@ Flag build: `nvcc -std=c++17 -arch=native --fmad=false`.
 
 ## 4. Results and Evaluation
 
-Pengujian dan benchmark resmi dijalankan pada **11 Oktober 2026** di mesin fisik
-yang sama untuk Serial dan CUDA. Detail lengkap perintah, versi perangkat,
+Benchmark archive dibuat pada **11 Oktober 2026**. Detail perintah, versi perangkat,
 hash sumber, stdout/stderr setiap proses, JPG, dan hasil comparator disimpan di
 [`output/run-20261011-101548/`](output/run-20261011-101548/). Build, regression,
 Ringkasan correctness, data mentah, hasil build, dan regresi ada di folder tersebut.
 
 Lingkungan: NVIDIA GeForce RTX 4060 Laptop GPU (8188 MiB; driver 615.71.09;
 CUDA UMD 13.4), NVCC 13.4.92, GCC 16.2.1, OpenCV 5.0.0, Intel Core i7-13620H (16
-logical CPU), Linux x86_64. RAM terpasang 31 GiB. Benchmark menjalankan Serial
-dan CUDA berurutan per pengukuran, tanpa render benchmark lain yang disisipkan.
+logical CPU), Linux x86_64. RAM terpasang 31 GiB. This is a historical archive:
+the recorded serial build had no optimization flag, and earlier MPI/OpenMP
+milestones used different physical hosts. Do not treat these timings as a
+corrected cross-milestone comparison. Saved metadata, logs, and measurements
+remain intact; rerun on one physical device for the demo/report and all tests
+before claiming comparable results. Using the same execution environment is
+preferred.
 
 ### 4.1 Correctness
 
@@ -137,10 +139,10 @@ sedikit berbeda. Menonaktifkan FMA mengurangi satu sumber perbedaan, tetapi
 **tidak menjamin kesamaan bit**. Tes tidak memakai toleransi tersembunyi:
 perbedaan tetap dilaporkan sebagai FAIL untuk dianalisis.
 
-### 4.2 Performance Comparison
+### 4.2 Archived Performance Measurements (rerun required)
 
-`make benchmark-cuda` membaca tujuh parameter resmi dari
-`test_cases/TESTCASE.MD`, menjalankan serial dan CUDA pada host yang sama,
+The archived run read seven official parameters from `test_cases/TESTCASE.MD`
+and ran serial and CUDA on the same host,
 masing-masing tiga kali per kasus, dan menyimpan semua JPG serta log stdout dan
 stderr per proses. Urutan serial/CUDA bergantian antar-pengukuran. Catatan
 comparator disimpan untuk setiap pasangan.
@@ -148,11 +150,17 @@ comparator disimpan untuk setiap pasangan.
 Folder `output/run-20261011-101548/` berisi:
 
 - `Serial/` dan `CUDA/`: gambar dan log setiap pengukuran.
-- `measurements.csv`: 21 sampel mentah untuk Processing, Output, Kernel, Memcpy,
-  dan hasil comparator.
-- `summary.csv`: median semua komponen, total, dan speedup Processing tiap kasus.
+- `measurements.csv`: 21 sampel mentah arsip; berisi Processing, Output, Kernel,
+  Memcpy, dan hasil comparator. Arsip ini tidak mencatat Alloc/Free terpisah.
+- `summary.csv`: median komponen yang tersedia dalam arsip, total, dan speedup
+  Processing tiap kasus.
 - `summary.md`, `correctness.txt`, build log, dan regression logs.
 - `environment.txt`: CPU, RAM, GPU, OS, compiler, dan hash source.
+
+Important: the archive's serial binary was built without `-O3`, while the
+corrected benchmark builds serial and CUDA with `-O3`. These figures are not
+results for the corrected profiles. Keep them as historical evidence; do not
+relabel or overwrite them. A fresh benchmark is required.
 
 Skrip menghasilkan data mentah, gambar, log, dan `summary.md`. `summary.csv`,
 `correctness.txt`, serta catatan build/regresi dirangkum saat verifikasi final.
@@ -174,13 +182,22 @@ median Processing dan median Output, bukan median total per run:
 | v6_denormal (2160²) | 26693 | 9 | 26702 | 573 | 8 | 581 | 566 | 1 | 46.58x |
 | v7_universal (8192²) | 27937 | 109 | 28046 | 760 | 111 | 871 | 675 | 16 | 36.76x |
 
+The table above is preserved from the unoptimized-serial archive. It predates
+separate `cudaMalloc`/`cudaFree` timing columns, so those historical component
+values cannot be reconstructed from the saved logs; only the current runner
+will record them separately.
+
 Hasil comparator pada semua kasus: ukuran sama, selisih kanal maksimum 0, dan 0 piksel
 berbeda dari seluruh piksel yang dibandingkan.
 
-Waktu internal dibulatkan ke milidetik. Kernel dan Memcpy merupakan subkomponen,
-sehingga jumlah keduanya tidak harus sama dengan Processing yang juga mencakup
-alokasi/free. `Output` hanya mengukur `cv::imwrite` di CPU. Speedup memakai
-median Processing serial dibagi median Processing CUDA. Dari ketujuh kasus,
+Waktu internal dibulatkan ke milidetik. `Kernel` adalah waktu tahap kernel
+paralel (peluncuran dan sinkronisasi kernel); ini bukan speedup end-to-end.
+`Alloc`, `Memcpy`, dan `Free` mencatat overhead alokasi device, transfer
+device-to-host, dan pembebasan device secara terpisah. `Processing` mencakup
+buffer CPU, alokasi device, tahap kernel, transfer, dan free, sehingga speedup
+yang dilaporkan adalah perbandingan end-to-end serial `Processing` terhadap
+CUDA `Processing`, bukan percepatan kernel saja. Komponen dapat terpengaruh
+pembulatan milidetik. `Output` hanya mengukur `cv::imwrite` di CPU. Dari ketujuh kasus,
 speedup minimum 15.35x, maksimum 47.63x, median 27.52x, dan rata-rata aritmetika
 30.48x; nilai presisi lengkap ada di `summary.csv`.
 
@@ -233,20 +250,26 @@ Sampel dari JPEG terdekode ditampilkan dalam urutan BGR seperti buffer program:
 
 ### 4.4 Speedup and Timing
 
-`Speedup = median Processing serial / median Processing CUDA`.
+`End-to-end speedup = median serial Processing / median CUDA Processing`.
+The `Kernel` timing is reported separately to characterize only the parallel
+kernel stage; it is not divided into the serial Processing time as a speedup.
 
-`Processing` CUDA mencakup alokasi buffer CPU/GPU, kernel, sinkronisasi,
-transfer GPU ke CPU, dan pembebasan memori GPU, sama dengan bagian `mandelbrot()`
-pada serial. Inisialisasi context CUDA dijalankan sebelum timer lewat
-`cudaFree(0)`. Biaya ini satu kali per proses, bukan bagian algoritma, dan pada
-kasus kecil bisa lebih besar daripada kernelnya sendiri. Waktu kernel dan
-transfer juga dicetak terpisah:
+`Processing` CUDA is end-to-end: it includes CPU/GPU buffer allocation, the
+kernel stage, synchronization, device-to-host transfer, and GPU free, versus
+the serial `mandelbrot()` time. `Kernel` is timed separately around launch and
+synchronization to characterize the parallel compute stage; it is not the
+end-to-end speedup metric. `Alloc`, `Memcpy`, and `Free` expose GPU allocation,
+transfer, and release overhead. CUDA initialization is outside the timer via
+`cudaFree(0)`. This one-time cost is not algorithm work and can exceed the
+kernel time in small cases:
 
 ```
 Timing (ms)
-  Processing : <alokasi + kernel + memcpy + free>
-    Kernel   : <kernel saja>
+  Processing : <buffer CPU + alokasi + kernel + transfer + free>
+    Alloc    : <cudaMalloc>
+    Kernel   : <parallel kernel stage>
     Memcpy   : <transfer GPU -> CPU>
+    Free     : <cudaFree>
   Output     : <cv::imwrite>
 ```
 
@@ -269,26 +292,29 @@ untuk correctness; throughput double bervariasi antar-GPU. Karena itu speedup
 per kasus harus diukur, bukan diasumsikan dari jumlah core.
 
 Hasil menunjukkan biaya total bergantung pada beban iterasi dan resolusi;
-pengukuran tidak memisahkan alokasi/free dari `Processing` sehingga keduanya
-tetap bagian dari angka yang dilaporkan.
+arsip historis tidak memisahkan alokasi/free dari `Processing`, tetapi runner
+saat ini mencatat `Alloc` dan `Free` secara terpisah. Keduanya tetap termasuk
+dalam waktu `Processing`.
 Tiga pengulangan dilakukan tanpa mengunci affinity CPU atau frekuensi CPU/GPU.
 Kesamaan PNG/JPG setelah dekode tidak membuktikan semua intermediate
 floating-point identik; pengujian tidak mengukur utilisasi setiap CUDA core.
 
 ## 6. Conclusion
 
-Pada pengujian resmi ini, hasil decode JPG CUDA identik dengan Serial untuk
-semua 21 pengulangan. Median Processing CUDA lebih rendah pada ketujuh kasus,
-dengan speedup 15.35x–47.63x di RTX 4060 Laptop GPU. Hasil hanya berlaku untuk
-mesin dan setup yang dicatat; pemrosesan dan penulisan gambar tetap dipisahkan.
+Pada arsip historis ini, hasil decode JPG CUDA identik dengan Serial untuk
+semua 21 pengulangan. Angka speedup 15.35x–47.63x berasal dari serial yang
+belum dikompilasi `-O3`, sehingga bukan hasil perbandingan dengan profil
+terkoreksi. Rerun dengan benchmark saat ini diperlukan untuk klaim performa
+baru; arsip dan hasil correctness lama tetap dipertahankan.
 
 ## 7. Additional Notes
 
 - Input: `w, h, k > 0`, `-2 <= cR, cI <= 2`, dan `0 < vW <= 2.25`.
-- Rumus imajiner mengikuti koreksi QnA:
+- Rumus imajiner yang dipakai:
   `cI + vH/2 - ((y + 0.5)/h)*vH`.
-- Gambar dibandingkan dengan baseline yang dijalankan ulang pada lingkungan
-  yang sama, bukan mengandalkan gambar contoh lama atau timing tugas lain.
+- Gambar dibandingkan dengan baseline yang dijalankan ulang pada perangkat
+  fisik yang sama; gunakan execution environment yang sama bila memungkinkan,
+  bukan mengandalkan gambar contoh lama atau timing tugas lain.
 - Seluruh tes resmi memakai JPG; PNG hanya dipakai tes correctness tambahan.
 - Skrip tes tidak melakukan commit/push otomatis.
 
@@ -306,7 +332,8 @@ Selain `nvcc`, perlu `g++`, Make, Python 3, `pkg-config`, dan OpenCV development
 Dari root repo:
 
 ```bash
-make -B CXX=g++ build cuda src/open-mpi/compare_images
+make -B CXX=g++ build-o3 cuda src/open-mpi/compare_images
+python3 test_build_profiles.py
 make test-cuda
 make benchmark-cuda
 ```
@@ -314,7 +341,9 @@ make benchmark-cuda
 Build langsung:
 
 ```bash
-nvcc -std=c++17 -arch=native --fmad=false src/cuda/cuda.cu -o src/cuda/cuda \
+g++ -std=c++17 -O3 src/serial/serial.cpp -o src/serial/serial-o3 \
+  $(pkg-config --cflags --libs opencv5)
+nvcc -std=c++17 -O3 -arch=native --fmad=false src/cuda/cuda.cu -o src/cuda/cuda \
   $(pkg-config --cflags --libs opencv5)
 ```
 
@@ -327,7 +356,7 @@ Contoh eksekusi:
 Untuk mengatur jumlah pengukuran:
 
 ```bash
-python3 src/cuda/test_cuda.py --benchmark --repeats 5
+python3 src/cuda/test_cuda.py --benchmark --repeats 5 --output src/cuda/output/rerun-YYYYMMDD
 ```
 
 Makefile mendeteksi `opencv4` atau `opencv5`. Binary CUDA memerlukan GPU NVIDIA
@@ -344,11 +373,11 @@ gambar, sampel piksel, dan waktu Processing. Jalankan dari root repo:
 git status
 git log --oneline
 nvidia-smi
-make build cuda src/open-mpi/compare_images
-./src/serial/serial 1024 1024 1000 -0.75 0.1 0.1 /tmp/sprint-serial.jpg > /tmp/sprint-serial.txt
+make build-o3 cuda src/open-mpi/compare_images
+./src/serial/serial-o3 1024 1024 1000 -0.75 0.1 0.1 /tmp/sprint-serial.jpg > /tmp/sprint-serial.txt
 ./src/cuda/cuda 1024 1024 1000 -0.75 0.1 0.1 /tmp/sprint-cuda.jpg > /tmp/sprint-cuda.txt
 ./src/open-mpi/compare_images /tmp/sprint-serial.jpg /tmp/sprint-cuda.jpg
-./src/serial/serial 2160 2160 15000 -0.7436438870371587 0.13182590420531197 0.0000000005 /tmp/chaos-serial.jpg > /tmp/chaos-serial.txt
+./src/serial/serial-o3 2160 2160 15000 -0.7436438870371587 0.13182590420531197 0.0000000005 /tmp/chaos-serial.jpg > /tmp/chaos-serial.txt
 ./src/cuda/cuda 2160 2160 15000 -0.7436438870371587 0.13182590420531197 0.0000000005 /tmp/chaos-cuda.jpg > /tmp/chaos-cuda.txt
 ./src/open-mpi/compare_images /tmp/chaos-serial.jpg /tmp/chaos-cuda.jpg
 ```
