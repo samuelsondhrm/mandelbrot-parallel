@@ -334,6 +334,17 @@ mpirun --hostfile hostfile ./src/open-mpi/mpi <w> <h> <k> <cR> <cI> <vW> <output
 ### Cluster Open MPI dengan Docker Compose
 Folder `src/open-mpi/docker/` berisi `Dockerfile`, `docker-compose.yml`, dan skrip `cluster.sh` untuk membuat cluster lokal berisi 1 sampai 8 container (node). Setiap node menjalankan `sshd`, memiliki batas CPU sendiri, dan memasang repository di `/work`, sehingga path binary sama di semua node. Prasyarat: Docker dengan Docker Compose.
 
+Deployment container berbeda dari pengukuran native satu-host pada bagian
+hasil: tabel 63 perbandingan resmi tersebut tidak dijalankan di Docker. Untuk
+menjalankan satu rank pada masing-masing empat container di satu perangkat
+fisik, beri tiap container satu CPU/slot. Helper menulis `slots=1` untuk setiap
+node; empat proses dengan empat slot menempatkan satu proses per container.
+Cluster Compose ini mensimulasikan node terpisah, bukan empat perangkat fisik.
+Smoke check empat-container terpisah (render kecil dan pembandingan dengan
+serial container) tercatat di
+[`output/deployment/four-containers.txt`](output/deployment/four-containers.txt);
+ini bukti deployment/correctness, bukan benchmark kinerja.
+
 Jalankan dari folder `src/open-mpi/docker/`:
 
 ```bash
@@ -344,12 +355,20 @@ bash cluster.sh shell                  # shell di node1
 bash cluster.sh down                   # menghentikan dan menghapus container
 ```
 
-Contoh cluster 4 node dengan 2 CPU per node, lalu 8 proses pada test case 1 (path relatif terhadap root repository):
+Contoh empat container, satu rank per container, pada input sintetis kecil
+(jalankan dari folder helper seperti di atas; path output relatif terhadap root
+repository):
 
 ```bash
-bash cluster.sh up 4 2
+bash cluster.sh up 4 1
 bash cluster.sh compile
-bash cluster.sh run 8 1024 1024 1000 -0.75 0.1 0.1 src/open-mpi/output/v1_sprint.jpg > v1_sprint.txt
+bash cluster.sh run 4 17 5 64 -0.75 0.1 0.1 src/open-mpi/output/deployment/four-containers.jpg > src/open-mpi/output/deployment/four-containers.txt
 ```
 
-`hostfile` dibuat otomatis dengan `slots` sama dengan jumlah CPU per node, sehingga `mpirun` menolak jumlah proses yang melebihi total CPU cluster.
+Helper menggunakan hostfile dengan `slots` sama dengan jumlah CPU per node.
+Dengan empat node dan satu slot tiap node, `run 4` memerlukan tepat satu rank
+per node. Helper tidak menerima opsi mapping tambahan; Open MPI yang
+mendukungnya juga dapat dipanggil eksplisit dari node1 sebagai
+`mpirun --map-by ppr:1:node --hostfile src/open-mpi/docker/hostfile -n 4
+./src/open-mpi/mpi ...`. Jalankan `bash cluster.sh down` hanya untuk cluster
+yang dimulai sendiri.
