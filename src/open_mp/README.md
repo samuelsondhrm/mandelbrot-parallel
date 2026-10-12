@@ -170,7 +170,7 @@ OpenMP memparalelkan perhitungan Mandelbrot per baris pada satu proses dan satu 
 ## 7. Additional Notes
 
 - Palet "Ember" yang dipakai serial tetap digunakan: lima titik warna `(5,5,30)`, `(120,20,110)`, `(230,80,40)`, `(255,200,60)`, dan `(255,255,220)` dengan interpolasi linear. Piksel yang tidak escape berwarna hitam.
-- Pemetaan koordinat imajiner memakai rumus serial yang telah dikoreksi dalam QnA tugas: `ci = cI + vH/2 - ((y + 0.5) / h) * vH`. Gambar contoh bawaan di `test_cases/examples/` dibuat sebelum koreksi tersebut, sehingga pembanding kebenaran adalah keluaran serial yang dihasilkan saat ini.
+- Pemetaan koordinat imajiner memakai rumus serial yang telah dikoreksi dalam spesifikasi tugas: `ci = cI + vH/2 - ((y + 0.5) / h) * vH`. Gambar contoh bawaan di `test_cases/examples/` dibuat sebelum koreksi tersebut, sehingga pembanding kebenaran adalah keluaran serial yang dihasilkan saat ini.
 - Pada `v3_abyss`, seluruh viewport masuk ke main cardioid dan gambar berwarna hitam. Kasus ini tetap diukur dan dibandingkan, tetapi waktu komputasinya singkat karena iterasi escape-time dilewati.
 
 ## 8. References
