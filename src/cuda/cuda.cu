@@ -33,9 +33,9 @@ struct Image {
 };
 
 Image makeImage(int w, int h, int c, unsigned char fill = 0) {
-    return Image{w, h, c,
-                 std::vector<unsigned char>(static_cast<size_t>(w) * h * c,
-                                            fill)};
+    return Image{
+        w, h, c,
+        std::vector<unsigned char>(static_cast<size_t>(w) * h * c, fill)};
 }
 
 bool saveJPG(const Image &img, const std::string &f) {
@@ -138,8 +138,8 @@ Image mandelbrot(int w, int h, int k, double cR, double cI, double vW,
     CUDA_CHECK(cudaGetLastError());
     CUDA_CHECK(cudaDeviceSynchronize());
     auto k1 = Clock::now();
-    CUDA_CHECK(cudaMemcpy(out.p.data(), d_pixels, bytes,
-                          cudaMemcpyDeviceToHost));
+    CUDA_CHECK(
+        cudaMemcpy(out.p.data(), d_pixels, bytes, cudaMemcpyDeviceToHost));
     auto k2 = Clock::now();
     auto f0 = Clock::now();
     CUDA_CHECK(cudaFree(d_pixels));
@@ -164,17 +164,23 @@ int main(int argc, char *argv[]) {
     try {
         size_t consumed = 0;
         w = std::stoi(argv[1], &consumed);
-        if (consumed != std::string(argv[1]).size()) throw std::invalid_argument("w");
+        if (consumed != std::string(argv[1]).size())
+            throw std::invalid_argument("w");
         h = std::stoi(argv[2], &consumed);
-        if (consumed != std::string(argv[2]).size()) throw std::invalid_argument("h");
+        if (consumed != std::string(argv[2]).size())
+            throw std::invalid_argument("h");
         k = std::stoi(argv[3], &consumed);
-        if (consumed != std::string(argv[3]).size()) throw std::invalid_argument("k");
+        if (consumed != std::string(argv[3]).size())
+            throw std::invalid_argument("k");
         cR = std::stod(argv[4], &consumed);
-        if (consumed != std::string(argv[4]).size()) throw std::invalid_argument("cR");
+        if (consumed != std::string(argv[4]).size())
+            throw std::invalid_argument("cR");
         cI = std::stod(argv[5], &consumed);
-        if (consumed != std::string(argv[5]).size()) throw std::invalid_argument("cI");
+        if (consumed != std::string(argv[5]).size())
+            throw std::invalid_argument("cI");
         vW = std::stod(argv[6], &consumed);
-        if (consumed != std::string(argv[6]).size()) throw std::invalid_argument("vW");
+        if (consumed != std::string(argv[6]).size())
+            throw std::invalid_argument("vW");
     } catch (const std::exception &) {
         std::cerr << "Error: invalid numeric input.\n";
         return 1;
