@@ -1,0 +1,5 @@
+PASS: 7 official cases match TESTCASE.MD
+PASS: 84 images present; 21 summary rows match all 84 raw timing logs
+PASS: all 63 serial/MPI decoded-pixel comparisons are identical
+PASS: 2 README image links resolve
+PASS: benchmark runner refuses to overwrite this completed run

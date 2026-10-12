@@ -1,0 +1,9 @@
+In file included from /usr/include/opencv5/opencv2/photo.hpp:48,
+                 from /usr/include/opencv5/opencv2/opencv.hpp:83,
+                 from src/serial/serial.cpp:4:
+/usr/include/opencv5/opencv2/photo/ccm.hpp:40:40: warning: multi-line comment [-Wcomment]
+   40 |                                        /// k_R & 0 & 0\\
+      |                                        ^
+/usr/include/opencv5/opencv2/photo/ccm.hpp:47:40: warning: multi-line comment [-Wcomment]
+   47 |                                        /// k_R=mean(R_{li}')/mean(R_{li})\\
+      |                                        ^

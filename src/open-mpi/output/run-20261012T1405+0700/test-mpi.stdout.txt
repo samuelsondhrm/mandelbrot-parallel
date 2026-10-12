@@ -1,0 +1,2 @@
+bash src/open-mpi/test_mpi.sh
+MPI decoded-pixel comparisons passed.
