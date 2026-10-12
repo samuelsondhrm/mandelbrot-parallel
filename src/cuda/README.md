@@ -106,20 +106,26 @@ baseline uses `g++ -O3`. Both retain `double` precision.
 
 ## 4. Results and Evaluation
 
-Benchmark archive dibuat pada **11 Oktober 2026**. Detail perintah, versi perangkat,
-hash sumber, stdout/stderr setiap proses, JPG, dan hasil comparator disimpan di
-[`output/run-20261011-101548/`](output/run-20261011-101548/). Build, regression,
-Ringkasan correctness, data mentah, hasil build, dan regresi ada di folder tersebut.
+Benchmark terbaru dijalankan **12 Oktober 2026 pukul 19:50:42 +07:00**. Arsip
+lengkapnya ada di [`output/run-20261012-195042/`](output/run-20261012-195042/);
+`benchmark-command.txt` menyimpan invocation dan profil build, sedangkan
+`environment.txt` merekam hostname, CPU, RAM, OS/kernel, GPU, driver, NVCC,
+G++, OpenCV, dan SHA-256 sumber. Arsip historis
+[`output/run-20261011-101548/`](output/run-20261011-101548/) tidak diubah.
 
-Lingkungan: NVIDIA GeForce RTX 4060 Laptop GPU (8188 MiB; driver 615.71.09;
-CUDA UMD 13.4), NVCC 13.4.92, GCC 16.2.1, OpenCV 5.0.0, Intel Core i7-13620H (16
-logical CPU), Linux x86_64. RAM terpasang 31 GiB. This is a historical archive:
-the recorded serial build had no optimization flag, and earlier MPI/OpenMP
-milestones used different physical hosts. Do not treat these timings as a
-corrected cross-milestone comparison. Saved metadata, logs, and measurements
-remain intact; rerun on one physical device for the demo/report and all tests
-before claiming comparable results. Using the same execution environment is
-preferred.
+Lingkungan terbaru: host `ALIENWARE`, Linux x86_64 (kernel
+`7.2.9-2-cachyos`), Intel Core i7-13620H (16 logical CPU), RAM 31 GiB, NVIDIA
+GeForce RTX 4060 Laptop GPU (8188 MiB; driver 615.78.08; CUDA UMD 13.4), NVCC
+13.4.92, G++ 16.2.1, dan OpenCV 5.0.0. Profil benchmark baru membangun CPU
+serial dengan `-O3` dan CUDA dengan `-O3 -arch=native --fmad=false`; keduanya
+mempertahankan `double`. Ini mengoreksi ketidakcocokan profil historis.
+
+Rerun MPI tanggal 12 Oktober juga merekam hostname `ALIENWARE` dan CPU i7-13620H
+yang sama; kernel dan snapshot RAM-nya berbeda, sehingga bukti yang ada
+mendukung host/perangkat CPU yang sama tetapi tidak membuktikan seluruh
+lingkungan identik. Hasil OpenMP dan AVX2 berasal dari dokumentasi pengukuran
+sebelumnya dan tidak dinyatakan sebagai pengukuran pada execution environment
+CUDA yang sama.
 
 ### 4.1 Correctness
 
@@ -139,74 +145,72 @@ sedikit berbeda. Menonaktifkan FMA mengurangi satu sumber perbedaan, tetapi
 **tidak menjamin kesamaan bit**. Tes tidak memakai toleransi tersembunyi:
 perbedaan tetap dilaporkan sebagai FAIL untuk dianalisis.
 
-### 4.2 Archived Performance Measurements (rerun required)
+### 4.2 Performance Measurements (12 October 2026)
 
-The archived run read seven official parameters from `test_cases/TESTCASE.MD`
-and ran serial and CUDA on the same host,
-masing-masing tiga kali per kasus, dan menyimpan semua JPG serta log stdout dan
-stderr per proses. Urutan serial/CUDA bergantian antar-pengukuran. Catatan
-comparator disimpan untuk setiap pasangan.
+Benchmark membaca tujuh parameter resmi dari `test_cases/TESTCASE.MD` dan
+menjalankan serial serta CUDA masing-masing tiga kali per kasus secara
+sekuensial. Urutan CPU/GPU bergantian antar-run. Seluruh JPG, stdout/stderr,
+dan hasil comparator per pasangan disimpan.
 
-Folder `output/run-20261011-101548/` berisi:
+Folder `output/run-20261012-195042/` berisi:
 
-- `Serial/` dan `CUDA/`: gambar dan log setiap pengukuran.
-- `measurements.csv`: 21 sampel mentah arsip; berisi Processing, Output, Kernel,
-  Memcpy, dan hasil comparator. Arsip ini tidak mencatat Alloc/Free terpisah.
-- `summary.csv`: median komponen yang tersedia dalam arsip, total, dan speedup
-  Processing tiap kasus.
-- `summary.md`, `correctness.txt`, build log, dan regression logs.
-- `environment.txt`: CPU, RAM, GPU, OS, compiler, dan hash source.
+- `Serial/` dan `CUDA/`: 42 JPG serta stdout/stderr setiap pengukuran.
+- `measurements.csv`: 21 sampel mentah dengan Processing, Output, Alloc, Kernel,
+  Memcpy, Free, dan status comparison.
+- `summary.csv` dan `summary.md`: median, total jumlah median, speedup, dan tabel
+  per kasus; `verify.py` read-only memeriksa ringkasan terhadap CSV mentah,
+  cakupan tujuh kasus resmi, catatan hasil JPG, dan kedua perintah build.
+- `build.txt`, `benchmark-command.txt`, `environment.txt`: build, command,
+  timestamp, lingkungan, dan hash source.
 
-Important: the archive's serial binary was built without `-O3`, while the
-corrected benchmark builds serial and CUDA with `-O3`. These figures are not
-results for the corrected profiles. Keep them as historical evidence; do not
-relabel or overwrite them. A fresh benchmark is required.
-
-Skrip menghasilkan data mentah, gambar, log, dan `summary.md`. `summary.csv`,
-`correctness.txt`, serta catatan build/regresi dirangkum saat verifikasi final.
+Run 11 Oktober menggunakan serial tanpa `-O3`. Angkanya tetap hanya bukti
+historis dan tidak digabungkan atau dibandingkan sebagai matched-O3.
 
 Skrip tetap menyimpan tabel jika gambar berbeda, tetapi mengembalikan exit code
 bukan nol. Kegagalan eksekusi menghentikan benchmark; hasil pengukuran yang sudah
 selesai tetap ada di CSV. Direktori output yang sudah ada tidak ditimpa.
 
-Tabel median per kasus (ms), dari tiga pengukuran mentah; total adalah jumlah
-median Processing dan median Output, bukan median total per run:
+Median tiga pengukuran mentah (ms). Total adalah jumlah median Processing dan
+Output, bukan median total per proses. Speedup = median Serial Processing /
+median CUDA Processing:
 
-| Kasus | Serial Processing | Serial Output | Serial total | CUDA Processing | CUDA Output | CUDA total | Kernel | Memcpy | Speedup Processing |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v1_sprint (1024²) | 353 | 2 | 355 | 23 | 2 | 25 | 21 | 0 | 15.35x |
-| v2_resolution (8192²) | 8344 | 111 | 8455 | 360 | 116 | 476 | 273 | 16 | 23.18x |
-| v3_abyss (2160²) | 131 | 7 | 138 | 8 | 7 | 15 | 2 | 1 | 16.38x |
-| v4_chaos (2160²) | 28815 | 8 | 28823 | 605 | 9 | 614 | 598 | 1 | 47.63x |
-| v5_needle (4096²) | 3467 | 27 | 3494 | 126 | 28 | 154 | 105 | 4 | 27.52x |
-| v6_denormal (2160²) | 26693 | 9 | 26702 | 573 | 8 | 581 | 566 | 1 | 46.58x |
-| v7_universal (8192²) | 27937 | 109 | 28046 | 760 | 111 | 871 | 675 | 16 | 36.76x |
+| Kasus | Serial Processing | Serial Output | Serial total | CUDA Processing | CUDA Output | CUDA total | Alloc | Kernel | Memcpy | Free | Speedup |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v1_sprint (1024²) | 141 | 2 | 143 | 22 | 2 | 24 | 0 | 21 | 0 | 0 | 6.41x |
+| v2_resolution (8192²) | 4101 | 104 | 4205 | 331 | 108 | 439 | 0 | 249 | 15 | 0 | 12.39x |
+| v3_abyss (2160²) | 17 | 7 | 24 | 8 | 6 | 14 | 0 | 2 | 1 | 0 | 2.12x |
+| v4_chaos (2160²) | 12010 | 7 | 12017 | 582 | 8 | 590 | 0 | 576 | 1 | 0 | 20.64x |
+| v5_needle (4096²) | 1638 | 25 | 1663 | 126 | 25 | 151 | 0 | 105 | 4 | 0 | 13.00x |
+| v6_denormal (2160²) | 11201 | 7 | 11208 | 562 | 8 | 570 | 0 | 556 | 1 | 0 | 19.93x |
+| v7_universal (8192²) | 12690 | 104 | 12794 | 767 | 105 | 872 | 0 | 688 | 15 | 0 | 16.54x |
 
-The table above is preserved from the unoptimized-serial archive. It predates
-separate `cudaMalloc`/`cudaFree` timing columns, so those historical component
-values cannot be reconstructed from the saved logs; only the current runner
-will record them separately.
+The historical table is retained only in its original run archive; this table
+is generated from the matched-O3 measurements.
 
-Hasil comparator pada semua kasus: ukuran sama, selisih kanal maksimum 0, dan 0 piksel
-berbeda dari seluruh piksel yang dibandingkan.
+Hasil comparator: 21 dari 21 pasangan JPG identik setelah dekode (dimensi/tipe
+sama, `cv::NORM_INF = 0`, nol piksel/channel berbeda).
 
-Waktu internal dibulatkan ke milidetik. `Kernel` adalah waktu tahap kernel
-paralel (peluncuran dan sinkronisasi kernel); ini bukan speedup end-to-end.
+Waktu internal dibulatkan ke milidetik. `Kernel` adalah interval host yang
+mengukur peluncuran kernel sampai `cudaDeviceSynchronize()` selesai; ini bukan
+durasi GPU murni dari CUDA events dan bukan speedup end-to-end.
 `Alloc`, `Memcpy`, dan `Free` mencatat overhead alokasi device, transfer
 device-to-host, dan pembebasan device secara terpisah. `Processing` mencakup
-buffer CPU, alokasi device, tahap kernel, transfer, dan free, sehingga speedup
+buffer CPU dan keseluruhan `mandelbrot()` termasuk alokasi device, tahap kernel,
+transfer, dan free; sehingga speedup
 yang dilaporkan adalah perbandingan end-to-end serial `Processing` terhadap
 CUDA `Processing`, bukan percepatan kernel saja. Komponen dapat terpengaruh
-pembulatan milidetik. `Output` hanya mengukur `cv::imwrite` di CPU. Dari ketujuh kasus,
-speedup minimum 15.35x, maksimum 47.63x, median 27.52x, dan rata-rata aritmetika
-30.48x; nilai presisi lengkap ada di `summary.csv`.
+ pembulatan milidetik. Serial `Processing` mengukur seluruh pemanggilan
+`mandelbrot()` termasuk pembuatan dan zero-fill buffer CPU, tetapi tidak
+inisialisasi proses/OpenCV sebelum timer; CUDA context diinisialisasi sebelum
+timer, dan `Processing` tidak mencakup penulisan output. `Output` hanya
+mengukur `cv::imwrite` di CPU. Speedup terukur 2.12x–20.64x; median tujuh
+speedup 13.00x dan rata-rata aritmetika 13.00x.
 
-`v4_chaos` memiliki speedup terbesar (47.63x), `v1_sprint` terkecil (15.35x).
-`v3_abyss` hanya membutuhkan median CUDA Processing 8 ms, sehingga hasil pendek
-peka terhadap resolusi waktu. Kasus 8192² menunjukkan CUDA Output 116/111 ms.
-Kernel membentuk sebagian besar Processing pada deep zoom `v4_chaos` dan
-`v6_denormal`. Ini pengamatan pada satu RTX 4060 Laptop GPU, bukan jaminan untuk
-perangkat atau parameter lain.
+`v4_chaos` memiliki speedup terbesar (20.64x), `v3_abyss` terkecil (2.12x).
+Waktu pendek `v3_abyss` (17 ms serial, 8 ms CUDA Processing) peka terhadap
+resolusi timer dan overhead. Pada `v4_chaos`/`v6_denormal`, median Kernel
+mendominasi CUDA Processing. Ini pengamatan satu run pada satu GPU, bukan
+jaminan untuk perangkat lain.
 
 Ketujuh gambar Serial dibuka untuk inspeksi. Sprint berupa bidang jingga yang
 menyempit ke bawah, diapit wilayah hitam dan tepian spiral rinci; resolution hampir rata jingga;
@@ -228,14 +232,14 @@ dekode JPG (`cv::NORM_INF = 0`).
 
 | Kasus resmi `v1_sprint` | Kasus resmi `v4_chaos` |
 |---|---|
-| Serial<br><img src="output/run-20261011-101548/Serial/v1_sprint_1.jpg" width="220"><br>CUDA<br><img src="output/run-20261011-101548/CUDA/v1_sprint_1.jpg" width="220"> | Serial<br><img src="output/run-20261011-101548/Serial/v4_chaos_1.jpg" width="220"><br>CUDA<br><img src="output/run-20261011-101548/CUDA/v4_chaos_1.jpg" width="220"> |
+| Serial<br><img src="output/run-20261012-195042/Serial/v1_sprint_1.jpg" width="220"><br>CUDA<br><img src="output/run-20261012-195042/CUDA/v1_sprint_1.jpg" width="220"> | Serial<br><img src="output/run-20261012-195042/Serial/v4_chaos_1.jpg" width="220"><br>CUDA<br><img src="output/run-20261012-195042/CUDA/v4_chaos_1.jpg" width="220"> |
 
-Tautan Serial untuk lima kasus lainnya: [v2_resolution](output/run-20261011-101548/Serial/v2_resolution_1.jpg), [v3_abyss](output/run-20261011-101548/Serial/v3_abyss_1.jpg), [v5_needle](output/run-20261011-101548/Serial/v5_needle_1.jpg), [v6_denormal](output/run-20261011-101548/Serial/v6_denormal_1.jpg), [v7_universal](output/run-20261011-101548/Serial/v7_universal_1.jpg). Folder `CUDA/` memuat pasangan CUDA dan 21 catatan comparator.
+Tautan Serial untuk lima kasus lainnya: [v2_resolution](output/run-20261012-195042/Serial/v2_resolution_1.jpg), [v3_abyss](output/run-20261012-195042/Serial/v3_abyss_1.jpg), [v5_needle](output/run-20261012-195042/Serial/v5_needle_1.jpg), [v6_denormal](output/run-20261012-195042/Serial/v6_denormal_1.jpg), [v7_universal](output/run-20261012-195042/Serial/v7_universal_1.jpg). Folder `CUDA/` memuat pasangan CUDA dan 21 catatan comparator.
 
 ### 4.3 Demo images and samples
 
 Gunakan dua kasus yang sama di atas untuk demo: `v1_sprint` (median Processing
-353 ms Serial / 23 ms CUDA, 15.35x) dan `v4_chaos` (28815 / 605 ms, 47.63x).
+141 ms Serial / 22 ms CUDA, 6.41x) dan `v4_chaos` (12010 / 582 ms, 20.64x).
 Koordinat `(x,y)` dimulai dari kiri atas; center adalah `(floor(w/2),floor(h/2))`.
 Sampel dari JPEG terdekode ditampilkan dalam urutan BGR seperti buffer program:
 
@@ -254,11 +258,12 @@ Sampel dari JPEG terdekode ditampilkan dalam urutan BGR seperti buffer program:
 The `Kernel` timing is reported separately to characterize only the parallel
 kernel stage; it is not divided into the serial Processing time as a speedup.
 
-`Processing` CUDA is end-to-end: it includes CPU/GPU buffer allocation, the
-kernel stage, synchronization, device-to-host transfer, and GPU free, versus
-the serial `mandelbrot()` time. `Kernel` is timed separately around launch and
-synchronization to characterize the parallel compute stage; it is not the
-end-to-end speedup metric. `Alloc`, `Memcpy`, and `Free` expose GPU allocation,
+`Processing` CUDA includes CPU output-buffer allocation and the GPU allocation,
+kernel, synchronization, device-to-host transfer, and free, versus serial
+`mandelbrot()` (including CPU image allocation/zero-fill). `Kernel` is the host
+clock interval from kernel launch through `cudaDeviceSynchronize()`, not pure
+GPU execution measured with CUDA events. It is not the end-to-end speedup metric.
+`Alloc`, `Memcpy`, and `Free` expose GPU allocation,
 transfer, and release overhead. CUDA initialization is outside the timer via
 `cudaFree(0)`. This one-time cost is not algorithm work and can exceed the
 kernel time in small cases:
@@ -291,30 +296,29 @@ viewport yang seluruhnya berada dalam cardioid. Presisi double dipertahankan
 untuk correctness; throughput double bervariasi antar-GPU. Karena itu speedup
 per kasus harus diukur, bukan diasumsikan dari jumlah core.
 
-Hasil menunjukkan biaya total bergantung pada beban iterasi dan resolusi;
-arsip historis tidak memisahkan alokasi/free dari `Processing`, tetapi runner
-saat ini mencatat `Alloc` dan `Free` secara terpisah. Keduanya tetap termasuk
-dalam waktu `Processing`.
+Hasil matched-O3 menunjukkan speedup Processing 2.12x–20.64x; biaya bergantung
+pada beban iterasi dan resolusi. Median `Alloc` dan `Free` tercatat 0 ms pada
+semua kasus setelah pembulatan milidetik, bukan bukti keduanya tidak memerlukan
+waktu. Keduanya tetap termasuk dalam `Processing`.
 Tiga pengulangan dilakukan tanpa mengunci affinity CPU atau frekuensi CPU/GPU.
 Kesamaan PNG/JPG setelah dekode tidak membuktikan semua intermediate
 floating-point identik; pengujian tidak mengukur utilisasi setiap CUDA core.
 
 ## 6. Conclusion
 
-Pada arsip historis ini, hasil decode JPG CUDA identik dengan Serial untuk
-semua 21 pengulangan. Angka speedup 15.35x–47.63x berasal dari serial yang
-belum dikompilasi `-O3`, sehingga bukan hasil perbandingan dengan profil
-terkoreksi. Rerun dengan benchmark saat ini diperlukan untuk klaim performa
-baru; arsip dan hasil correctness lama tetap dipertahankan.
+Pada benchmark matched-O3 12 Oktober 2026, hasil decode JPG CUDA identik
+dengan Serial untuk seluruh 21 pasangan. Median Processing speedup 2.12x–20.64x
+(median kasus 13.00x). Run 11 Oktober tetap tersimpan sebagai arsip historis
+serial tanpa `-O3` dan tidak dipakai untuk klaim angka terbaru.
 
 ## 7. Additional Notes
 
 - Input: `w, h, k > 0`, `-2 <= cR, cI <= 2`, dan `0 < vW <= 2.25`.
 - Rumus imajiner yang dipakai:
   `cI + vH/2 - ((y + 0.5)/h)*vH`.
-- Gambar dibandingkan dengan baseline yang dijalankan ulang pada perangkat
-  fisik yang sama; gunakan execution environment yang sama bila memungkinkan,
-  bukan mengandalkan gambar contoh lama atau timing tugas lain.
+- Tag `tucil-4` tetap menjadi referensi rilis asli; arsip dan penjelasan rerun
+  12 Oktober ini adalah bukti tambahan pada main, bukan pemindahan tag. Status
+  administratif pengumpulan dan demo tidak dinyatakan selesai.
 - Seluruh tes resmi memakai JPG; PNG hanya dipakai tes correctness tambahan.
 - Skrip tes tidak melakukan commit/push otomatis.
 
@@ -336,6 +340,7 @@ make -B CXX=g++ build-o3 cuda src/open-mpi/compare_images
 python3 test_build_profiles.py
 make test-cuda
 make benchmark-cuda
+python3 src/cuda/verify.py src/cuda/output/run-<timestamp>
 ```
 
 Build langsung:
@@ -362,7 +367,7 @@ python3 src/cuda/test_cuda.py --benchmark --repeats 5 --output src/cuda/output/r
 Makefile mendeteksi `opencv4` atau `opencv5`. Binary CUDA memerlukan GPU NVIDIA
 beserta driver yang kompatibel. Hasil benchmark disimpan ke direktori baru
 `src/cuda/output/run-<waktu>/`; direktori final pada verifikasi ini adalah
-`run-20261011-101548`. Tugas Kecil 4 memiliki deadline 12 Oktober 2026 pukul
+`run-20261012-195042`; arsip `run-20261011-101548` tetap historis. Tugas Kecil 4 memiliki deadline 12 Oktober 2026 pukul
 23:30 WIB dan tag pengumpulan `tucil-4`; verifikasi ini tidak membuat atau
 memindahkan tag.
 
