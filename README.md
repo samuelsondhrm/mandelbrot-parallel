@@ -19,8 +19,8 @@ piksel dari parameter yang diberikan, lalu menyimpannya sebagai JPG.
 |---|-----------|-----------------|-----------|--------------------|-----------------|
 | 1 | Open MPI  | `src/open-mpi/` | `tucil-1` | 21 September 2026  | **Selesai**     |
 | 2 | OpenMP    | `src/open_mp/`  | `tucil-2` | 28 September 2026  | **Selesai**     |
-| 3 | AVX2      | `src/avx2/`     | `tucil-3` | 7 Oktober 2026     | Implementasi dan pengujian selesai |
-| 4 | CUDA      | `src/cuda/`     | `tucil-4` | 12 Oktober 2026    | Implementasi sudah ada |
+| 3 | AVX2      | `src/avx2/`     | `tucil-3` | 7 Oktober 2026     | **Selesai** |
+| 4 | CUDA      | `src/cuda/`     | `tucil-4` | 12 Oktober 2026    | **Selesai** |
 
 Baseline serial ada di `src/serial/` dan dipakai sebagai pembanding oleh semua
 tugas kecil.
@@ -51,10 +51,11 @@ tugas kecil.
 
 - Implementasi: `src/avx2/avx2.cpp`; empat lane `double`, mask aktif, dan counter AVX2.
 - Penjelasan implementasi dan cara menjalankan: [`src/avx2/README.md`](src/avx2/README.md).
-- Dikompilasi dengan `-O2 -mavx2` sesuai revisi spesifikasi (QnA #22); serial
+- Dikompilasi dengan `-O2 -mavx2` sesuai revisi spesifikasi; serial
   tetap tanpa flag optimasi. Hasil AVX2 identik dengan serial setelah dekode.
-- Speedup median `Processing`: TODO setelah benchmark ulang pada Intel Core
-  i7-13620H.
+- Speedup median `Processing`: **5.49×** pada Intel Core i7-13620H untuk
+  pembandingan yang terdokumentasi antara serial tanpa optimasi dan AVX2 `-O2`.
+  Hasil ini bukan perbandingan dengan serial `-O2`.
 - Tabel waktu, metode pengukuran, dan pembandingan gambar ada di laporan AVX2.
   Dua gambar `v1_sprint` yang ditampilkan tersimpan di `src/avx2/output/images/`.
 
@@ -62,6 +63,13 @@ tugas kecil.
 
 - Implementasi: `src/cuda/cuda.cu`; satu thread GPU per piksel, blok 32 × 8.
 - Laporan dan petunjuk: [`src/cuda/README.md`](src/cuda/README.md).
+- Rerun native matched-`-O3` (12 Oktober 2026): 21/21 pasangan JPG identik
+  setelah dekode; median speedup `Processing` 13.00× (rentang 2.12×–20.64×).
+  Tabel dan arsip bukti ada di
+  [`src/cuda/output/run-20261012-195042/`](src/cuda/output/run-20261012-195042/).
+- Verifikasi ini memperbarui dokumentasi pada main; tag `tucil-4` tidak dibuat
+  atau dipindahkan. Status administratif pengumpulan dan demo tidak dinyatakan
+  selesai.
 
 ## Struktur Repository
 
@@ -131,7 +139,7 @@ make OPENCV_PKG=opencv4 build
 
 Serial, Open MPI, dan OpenMP dikompilasi tanpa flag optimasi compiler (`-O1`,
 `-O2`, dan sejenisnya), sesuai spesifikasi tugas. Implementasi AVX2 dikompilasi
-dengan `-O2 -mavx2` sesuai revisi spesifikasi Tucil 3 (QnA #22); alasannya
+dengan `-O2 -mavx2` sesuai revisi spesifikasi Tucil 3; alasannya
 dijelaskan di [`src/avx2/README.md`](src/avx2/README.md).
 
 CUDA dan baseline serial CPU untuk benchmark CUDA sama-sama memakai `-O3`.
@@ -209,8 +217,8 @@ Hasil eksekusi test case untuk Tugas Kecil 1 tersimpan di
 berisi berkas `.jpg` dan `.txt`.
 
 Folder `test_cases/examples/` berisi gambar contoh bawaan template. Gambar
-tersebut dibangkitkan sebelum koreksi rumus pemetaan piksel yang diberikan
-asisten melalui dokumen QnA, sehingga bentuknya berbeda dengan keluaran program
+tersebut dibangkitkan sebelum koreksi rumus pemetaan piksel dalam spesifikasi,
+sehingga bentuknya berbeda dengan keluaran program
 saat ini. Acuan kebenaran yang dipakai adalah kesesuaian keluaran paralel
 terhadap keluaran serial, sesuai komponen penilaian pada spesifikasi.
 
@@ -253,12 +261,25 @@ Metode dan hasil tiga pengukuran per kasus dijelaskan di laporan AVX2.
 `src/open-mpi/docker/` berisi konfigurasi untuk menjalankan Open MPI pada
 beberapa container terpisah sebagai simulasi multi-node:
 
+Untuk empat container pada satu perangkat fisik dengan tepat satu rank per
+container, tetapkan satu slot per container. `cluster.sh up` menulis hostfile
+`node1 slots=1` hingga `node4 slots=1`; `run 4` meminta empat rank, dan
+`--map-by ppr:1:node` menegaskan satu rank per node saat didukung Open MPI:
+
 ```bash
 cd src/open-mpi/docker
-bash cluster.sh up 4 2     # 4 node, 2 CPU per node
+bash cluster.sh up 4 1
 bash cluster.sh compile
-bash cluster.sh run 8 1024 1024 1000 -0.75 0.1 0.1 src/open-mpi/output/v1_sprint.jpg
+bash cluster.sh run 4 17 5 64 -0.75 0.1 0.1 src/open-mpi/output/deployment/four-containers.jpg > src/open-mpi/output/deployment/four-containers.txt
 bash cluster.sh down
 ```
+
+Perintah `run` helper saat ini tidak menerima opsi mapping tambahan; ia
+menempatkan empat rank ke empat node karena hostfile menyediakan tepat satu
+slot per node. Contoh `mpirun --map-by ppr:1:node --hostfile
+src/open-mpi/docker/hostfile -n 4 ...` adalah padanan langsung bila ingin
+menetapkan mapping secara eksplisit dari dalam cluster. Verifikasi native 63
+gambar pada laporan Open MPI bukan pengujian container. Jalankan `down` hanya
+untuk cluster yang dimulai sendiri.
 
 Detail lengkapnya ada di [`src/open-mpi/README.md`](src/open-mpi/README.md).
