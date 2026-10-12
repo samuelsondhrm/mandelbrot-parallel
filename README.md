@@ -31,10 +31,14 @@ tugas kecil.
 - Laporan lengkap: [`src/open-mpi/README.md`](src/open-mpi/README.md)
 - Strategi: pembagian baris kontigu antar-rank, hasil dikumpulkan dengan
   `MPI_Gatherv`, penulisan JPG hanya oleh rank 0, tanpa multithreading.
-- Hasil verifikasi: keluaran Open MPI identik secara bit-exact dengan keluaran
-  serial pada 21 kombinasi pengujian (7 test case × 2/4/8 proses).
-- Hasil kinerja: seluruh test case lebih cepat daripada versi serial, dengan
-  speedup 1.42×–6.71× bergantung test case dan jumlah proses.
+- Hasil verifikasi ulang (12 Oktober 2026): 63 pasangan gambar resmi (7 test
+  case × 3 repetisi × 2/4/8 rank) identik bit-exact setelah dekode; `make
+  test-mpi` juga lulus.
+- Hasil kinerja: rasio median `Processing` terhitung 1.62×–13.70× pada tabel
+  per-rank; bukan speedup compute-only atau end-to-end karena serial `Processing`
+  memasukkan alokasi/zero-fill gambar sementara alokasi MPI terjadi sebelum
+  timer. `v3_abyss` menyumbang maksimum dan sangat singkat. Bukti dan batas
+  interpretasi ada di laporan Open MPI dan `src/open-mpi/output/run-20261012T1405+0700/`.
 
 ### Tugas Kecil 2 — OpenMP (selesai)
 
@@ -161,7 +165,7 @@ Versi Open MPI (empat proses pada satu host):
 
 ```bash
 make mpi
-mpirun -n 4 ./src/open-mpi/mpi 1024 1024 1000 -0.75 0.1 0.1 output.jpg > output.txt
+mpirun --bind-to none --oversubscribe -n 4 ./src/open-mpi/mpi 1024 1024 1000 -0.75 0.1 0.1 output.jpg > output.txt
 ```
 
 Versi OpenMP (empat thread pada satu host):
