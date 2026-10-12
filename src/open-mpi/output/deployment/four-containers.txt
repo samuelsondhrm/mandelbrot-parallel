@@ -1,0 +1,9 @@
+Deployment smoke check (12 October 2026)
+========================================
+
+Command: bash cluster.sh up 4 1; bash cluster.sh compile; bash cluster.sh run 4 17 5 64 -0.75 0.1 0.1 src/open-mpi/output/deployment/four-containers.jpg
+Compose project: mandelbrot-mpi
+MPI placement: 4 ranks, one rank on each of node1, node2, node3, node4; each hostfile entry has slots=1. Confirmed with mpirun --display-map.
+Correctness: container-built compare_images found the four-container JPG identical to the container-native serial JPG after decode.
+Scope: tiny correctness/deployment check only; no performance benchmark. The native 63-image Open MPI benchmark is separate.
+Cleanup: bash cluster.sh down (only the cluster started for this check).
