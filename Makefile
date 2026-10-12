@@ -11,6 +11,7 @@ CPPFLAGS += $(shell pkg-config --cflags $(OPENCV_PKG))
 LDLIBS += $(shell pkg-config --libs $(OPENCV_PKG))
 
 SERIAL := src/serial/serial
+SERIAL_O3 := src/serial/serial-o3
 SERIAL_SOURCE := src/serial/serial.cpp
 MPI := src/open-mpi/mpi
 MPI_SOURCE := src/open-mpi/mpi.cpp
@@ -26,11 +27,12 @@ AVX2_TEST := src/avx2/test_avx2.sh
 CUDA := src/cuda/cuda
 CUDA_SOURCE := src/cuda/cuda.cu
 
-.PHONY: help build mpi openmp avx2 test-mpi test-openmp test-avx2 cuda test-cuda benchmark-cuda format format-check clean
+.PHONY: help build build-o3 mpi openmp avx2 test-mpi test-openmp test-avx2 cuda test-cuda benchmark-cuda format format-check clean
 
 help:
 	@printf '%s\n' \
 	  'make build        Build the serial renderer.' \
+	  'make build-o3     Build the serial renderer with -O3 (CUDA baseline).' \
 	  'make mpi          Build the Open MPI renderer.' \
 	  'make openmp       Build the OpenMP renderer.' \
 	  'make avx2         Build the AVX2 SIMD renderer (requires AVX2 CPU).' \
@@ -51,6 +53,11 @@ build: $(SERIAL)
 $(SERIAL): $(SERIAL_SOURCE)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LDLIBS) -o $@
 
+$(SERIAL_O3): $(SERIAL_SOURCE)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -O3 $< $(LDLIBS) -o $@
+
+build-o3: $(SERIAL_O3)
+
 mpi: $(MPI)
 
 $(MPI): $(MPI_SOURCE)
@@ -70,12 +77,12 @@ $(AVX2): $(AVX2_SOURCE)
 cuda: $(CUDA)
 
 $(CUDA): $(CUDA_SOURCE)
-	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) $< $(LDLIBS) -o $@
+	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) -O3 $< $(LDLIBS) -o $@
 
-test-cuda: $(SERIAL) $(CUDA) $(MPI_COMPARATOR)
+test-cuda: $(SERIAL_O3) $(CUDA) $(MPI_COMPARATOR)
 	python3 src/cuda/test_cuda.py
 
-benchmark-cuda: $(SERIAL) $(CUDA) $(MPI_COMPARATOR)
+benchmark-cuda: $(SERIAL_O3) $(CUDA) $(MPI_COMPARATOR)
 	python3 src/cuda/test_cuda.py --benchmark
 
 $(MPI_COMPARATOR): $(MPI_COMPARATOR_SOURCE)
@@ -99,4 +106,4 @@ format-check:
 		$(MPI_SOURCE) $(MPI_COMPARATOR_SOURCE) $(OPENMP_SOURCE) $(AVX2_SOURCE) $(CUDA_SOURCE)
 
 clean:
-	rm -f $(SERIAL) $(MPI) $(MPI_COMPARATOR) $(OPENMP) $(AVX2) $(CUDA) src/serial/*.jpg src/serial/*.txt
+	rm -f $(SERIAL) $(SERIAL_O3) $(MPI) $(MPI_COMPARATOR) $(OPENMP) $(AVX2) $(CUDA) src/serial/*.jpg src/serial/*.txt

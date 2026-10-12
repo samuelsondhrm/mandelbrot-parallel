@@ -1,4 +1,5 @@
 /src/serial/serial
+/src/serial/serial-o3
 /src/serial/*.jpg
 /src/serial/*.txt
 /src/open-mpi/mpi
