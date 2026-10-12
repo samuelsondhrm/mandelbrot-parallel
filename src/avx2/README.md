@@ -122,9 +122,9 @@ cases:
 - Malformed numeric input, out-of-range parameters, and an unwritable output;
   each must fail with the expected error and no success summary.
 
-`test_benchmark.py` checks the official testcase parser (including deep-zoom
-precision), timing parsing, safe refusal of existing destinations, fresh-build
-flag rules, and the guarded Make target.
+The regression script exercises the supported AVX2 correctness cases. The
+official benchmark artifacts and historical pre-`-O2` comparison are retained
+below.
 
 ### 4.2 Performance results
 
@@ -271,8 +271,7 @@ ratios are observational rather than controlled causal estimates.
    and 6 October 2026 revision permitting `-O2` for AVX2.
 2. `src/serial/serial.cpp`, numerical baseline and palette.
 3. `src/avx2/avx2.cpp`, AVX2 implementation and timing boundaries.
-4. `src/avx2/test_avx2.sh` and `src/avx2/benchmark_avx2.py`, regression and
-   official benchmark procedures.
+4. `src/avx2/test_avx2.sh`, AVX2 regression procedure.
 5. `src/open-mpi/compare_images.cpp`, decoded-image size, type, and pixel
    comparison.
 6. [Intel Intrinsics Guide](https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html).
@@ -282,17 +281,12 @@ ratios are observational rather than controlled causal estimates.
 
 Requirements: x86 CPU and OS with AVX2, C++17 compiler, GNU Make, `pkg-config`,
 and OpenCV development headers/libraries for `core` and `imgcodecs`.
-Benchmark scripts, `TESTING.md`, and Makefile convenience
-changes are retained locally rather than included in the submission commit.
-The standalone compile command below does not depend on those local helpers.
 
 From the repository root, build and test:
 
 ```bash
 make build avx2 src/open-mpi/compare_images
 make test-avx2
-python3 -B src/avx2/test_benchmark.py
-make benchmark-avx2 # local helper; refuses existing output instead of overwriting
 ```
 
 Standalone compilation from `src/avx2/` (use the pkg-config package installed
