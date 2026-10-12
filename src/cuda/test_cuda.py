@@ -8,12 +8,13 @@ import re
 import shlex
 import statistics
 import subprocess
+import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SERIAL = ROOT / "src/serial/serial"
+SERIAL = ROOT / "src/serial/serial-o3"
 CUDA = ROOT / "src/cuda/cuda"
 COMPARE = ROOT / "src/open-mpi/compare_images"
 
@@ -32,8 +33,10 @@ def render(program, params, image):
             raise RuntimeError(f"Waktu {label} tidak ditemukan: {image}")
         times[label] = int(match.group(1))
     # Rincian hanya dicetak oleh CUDA; serial tidak memilikinya.
-    for label in ("Kernel", "Memcpy"):
+    for label in ("Alloc", "Kernel", "Memcpy", "Free"):
         match = re.search(rf"^\s*{label}\s*:\s*(\d+)$", result.stdout, re.MULTILINE)
+        if program == CUDA and not match:
+            raise RuntimeError(f"Waktu CUDA {label} tidak ditemukan: {image}")
         times[label] = int(match.group(1)) if match else ""
     return times
 
@@ -159,10 +162,11 @@ def benchmark(directory, repeats):
     with (directory / "measurements.csv").open("w", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["case", "run", "serial_processing_ms", "serial_output_ms",
-                         "cuda_processing_ms", "cuda_kernel_ms", "cuda_memcpy_ms",
+                         "cuda_processing_ms", "cuda_alloc_ms", "cuda_kernel_ms", "cuda_memcpy_ms",
+                         "cuda_free_ms",
                          "cuda_output_ms", "identical"])
         for label, params in official_cases():
-            serial_times, cuda_times = [], []
+            serial_times, cuda_times, cuda_components = [], [], []
             all_identical = True
             for run in range(1, repeats + 1):
                 serial_image = directory / "Serial" / f"{label}_{run}.jpg"
@@ -178,25 +182,34 @@ def benchmark(directory, repeats):
                 record_comparison(cuda_image.with_suffix(".comparison.txt"), identical, detail)
                 all_identical = all_identical and identical
                 writer.writerow([label, run, serial["Processing"], serial["Output"],
-                                 cuda["Processing"], cuda["Kernel"], cuda["Memcpy"],
-                                 cuda["Output"], identical])
+                                  cuda["Processing"], cuda["Alloc"], cuda["Kernel"], cuda["Memcpy"],
+                                  cuda["Free"],
+                                  cuda["Output"], identical])
                 file.flush()
                 serial_times.append(serial["Processing"])
                 cuda_times.append(cuda["Processing"])
+                cuda_components.append(cuda)
                 print(f"{label} run {run}: serial={serial['Processing']} ms, "
                       f"CUDA={cuda['Processing']} ms, identik={identical} {detail}",
                       flush=True)
             serial_ms = statistics.median(serial_times)
             cuda_ms = statistics.median(cuda_times)
             speedup = f"{serial_ms / cuda_ms:.2f}x" if cuda_ms else "n/a"
+            components = {
+                name: statistics.median(sample[name] for sample in cuda_components)
+                for name in ("Alloc", "Kernel", "Memcpy", "Free")
+            }
             rows.append(f"| {label} | {serial_ms} | {cuda_ms} | {speedup} | "
+                        f"{components['Alloc']} | {components['Kernel']} | "
+                        f"{components['Memcpy']} | {components['Free']} | "
                         f"{'identik' if all_identical else 'BERBEDA'} |")
             if not all_identical:
                 failures.append(label)
     report = [f"# Hasil CUDA ({repeats} pengukuran per kasus)", "",
-              "Median Processing; serial dan CUDA dijalankan pada host yang sama.",
-              "", "| Kasus | Serial (ms) | CUDA (ms) | Speedup | Piksel JPG |",
-              "|---|---:|---:|---:|---|", *rows]
+              "End-to-end Processing speedup; serial and CUDA are both -O3.",
+              "Kernel reports the parallel kernel stage separately from allocation/copy/free overhead.",
+              "", "| Kasus | Serial Processing (ms) | CUDA Processing (ms) | Processing speedup | Alloc (ms) | Kernel (ms) | Memcpy (ms) | Free (ms) | Piksel JPG |",
+              "|---|---:|---:|---:|---:|---:|---:|---:|---|", *rows]
     (directory / "summary.md").write_text("\n".join(report) + "\n")
     print("\n".join(report), flush=True)
     if failures:
@@ -211,12 +224,21 @@ def main():
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats harus minimal 1")
+    build = subprocess.run(
+        ["make", "-B", "build-o3", "cuda", "src/open-mpi/compare_images"],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    print(build.stdout, end="")
+    print(build.stderr, end="", file=sys.stderr)
+    if build.returncode:
+        raise RuntimeError("CUDA benchmark profile rebuild failed")
     for program in (SERIAL, CUDA, COMPARE):
         if not program.is_file():
-            parser.error(f"Binary belum tersedia: {program}. Jalankan make terlebih dahulu.")
+            parser.error(f"Binary belum tersedia setelah build: {program}")
     if args.benchmark:
         directory = args.output or ROOT / "src/cuda/output" / datetime.now().strftime("run-%Y%m%d-%H%M%S")
         directory.mkdir(parents=True, exist_ok=False)
+        (directory / "build.txt").write_text(build.stdout + build.stderr)
         print(f"Output: {directory}", flush=True)
         benchmark(directory, args.repeats)
     else:

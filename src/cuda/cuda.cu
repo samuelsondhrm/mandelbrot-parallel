@@ -118,13 +118,16 @@ __global__ void mandelbrotKernel(unsigned char *pixels, int w, int h, int k,
 }
 
 Image mandelbrot(int w, int h, int k, double cR, double cI, double vW,
-                 long long &kernelMs, long long &copyMs) {
+                 long long &allocMs, long long &kernelMs, long long &copyMs,
+                 long long &freeMs) {
     Image out = makeImage(w, h, 3);
     double vH = vW * (double)h / (double)w;
     size_t bytes = out.p.size();
 
     unsigned char *d_pixels;
+    auto a0 = Clock::now();
     CUDA_CHECK(cudaMalloc(&d_pixels, bytes));
+    auto a1 = Clock::now();
 
     // 32 x 8 = 256 thread per blok; grid menutupi seluruh gambar.
     dim3 threads(32, 8);
@@ -138,10 +141,14 @@ Image mandelbrot(int w, int h, int k, double cR, double cI, double vW,
     CUDA_CHECK(cudaMemcpy(out.p.data(), d_pixels, bytes,
                           cudaMemcpyDeviceToHost));
     auto k2 = Clock::now();
+    auto f0 = Clock::now();
     CUDA_CHECK(cudaFree(d_pixels));
+    auto f1 = Clock::now();
 
+    allocMs = elapsedMs(a0, a1);
     kernelMs = elapsedMs(k0, k1);
     copyMs = elapsedMs(k1, k2);
+    freeMs = elapsedMs(f0, f1);
     return out;
 }
 
@@ -186,12 +193,12 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // Warm-up: inisialisasi context CUDA di luar timer (QnA #26).
+    // Inisialisasi context CUDA di luar timer.
     CUDA_CHECK(cudaFree(0));
 
-    long long tKernel = 0, tCopy = 0;
+    long long tAlloc = 0, tKernel = 0, tCopy = 0, tFree = 0;
     auto t0 = Clock::now();
-    Image res = mandelbrot(w, h, k, cR, cI, vW, tKernel, tCopy);
+    Image res = mandelbrot(w, h, k, cR, cI, vW, tAlloc, tKernel, tCopy, tFree);
     auto t1 = Clock::now();
     if (!saveJPG(res, outputFile)) {
         std::cerr << "Error: failed to write JPG.\n";
@@ -215,8 +222,10 @@ int main(int argc, char *argv[]) {
     std::cout << "------------------------------------------------------\n";
     std::cout << "Timing (ms)\n";
     std::cout << "  Processing : " << tProc << "\n";
+    std::cout << "    Alloc    : " << tAlloc << "\n";
     std::cout << "    Kernel   : " << tKernel << "\n";
     std::cout << "    Memcpy   : " << tCopy << "\n";
+    std::cout << "    Free     : " << tFree << "\n";
     std::cout << "  Output     : " << tOutput << "\n";
     std::cout << "======================================================\n";
     return 0;
