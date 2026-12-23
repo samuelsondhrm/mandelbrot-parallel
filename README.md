@@ -1,4 +1,14 @@
-# Tugas Kecil IF3130 — Sistem Paralel dan Terdistribusi
+# Parallel Mandelbrot Renderer
+
+Renders the Mandelbrot set in five versions (serial, OpenMP, Open MPI, AVX2, and CUDA) to compare ways of splitting the same work.
+
+<p align="center"><img src="docs/architecture.svg" alt="How the serial, Open MPI, OpenMP, AVX2 and CUDA versions split the pixels and produce the same JPG image" width="860"></p>
+
+<p align="center"><img src="docs/render.jpg" alt="Mandelbrot set detail rendered by the OpenMP version" width="860"></p>
+
+The image above is a real output of the OpenMP version: `./src/open_mp/mp 1720 860 1000 0.2925 0.0149 0.012 render.jpg`
+
+Course project for IF3130 Parallel and Distributed Systems, ITB.
 
 Renderer himpunan Mandelbrot yang diparalelkan dengan Open MPI, OpenMP, AVX2,
 dan CUDA. Program tidak membaca gambar masukan: setiap versi menghitung nilai

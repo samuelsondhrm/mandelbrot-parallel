@@ -1,0 +1,53 @@
+# Render: d2 --pad 16 --elk-nodeNodeBetweenLayers 64 --elk-edgeNodeBetweenLayers 22 --elk-padding "[top=46,left=24,bottom=24,right=24]" architecture.d2 architecture.svg
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    pad: 40
+    center: true
+  }
+}
+style.fill: "#FFFFFF"
+classes: {
+  card: {
+    style: { fill: "#FFFFFF"; stroke: "#CBD5E1"; stroke-width: 1; border-radius: 12; font-color: "#0F172A"; font-size: 18; bold: false }
+  }
+  main: {
+    style: { fill: "#EFF6FF"; stroke: "#2563EB"; stroke-width: 2; border-radius: 12; font-color: "#1E3A8A"; font-size: 18; bold: true }
+  }
+  data: {
+    style: { fill: "#F8FAFC"; stroke: "#94A3B8"; stroke-width: 1; stroke-dash: 4; border-radius: 12; font-color: "#334155"; font-size: 17; bold: false }
+  }
+  result: {
+    style: { fill: "#ECFDF5"; stroke: "#059669"; stroke-width: 2; border-radius: 12; font-color: "#065F46"; font-size: 18; bold: true }
+  }
+  group: {
+    style: { fill: "#FAFBFC"; stroke: "#E2E8F0"; stroke-width: 1; border-radius: 18; font-color: "#64748B"; font-size: 18; bold: false }
+  }
+  flow: {
+    style: { stroke: "#64748B"; stroke-width: 2; border-radius: 10; font-color: "#475569"; font-size: 15; italic: false }
+  }
+}
+
+direction: right
+in: "Size, zoom,\nmax iterations" { class: data }
+par: "Five versions of the same renderer" { class: group
+  serial: "Serial\none pixel at a time (baseline)" { class: card }
+  mpi: "Open MPI\none block of rows per process" { class: main }
+  omp: "OpenMP\neach free thread takes the next row" { class: main }
+  avx: "AVX2\n4 pixels at once on one CPU core" { class: main }
+  cuda: "CUDA\none GPU thread per pixel" { class: main }
+}
+jpg: "JPG +\ntiming" { class: result }
+cmp: "Pixel check\nvs serial" { class: result }
+in -> par.serial { class: flow }
+in -> par.mpi { class: flow }
+in -> par.omp { class: flow }
+in -> par.avx { class: flow }
+in -> par.cuda { class: flow }
+par.serial -> jpg { class: flow }
+par.mpi -> jpg: MPI_Gatherv { class: flow }
+par.omp -> jpg { class: flow }
+par.avx -> jpg { class: flow }
+par.cuda -> jpg: copy to CPU { class: flow }
+jpg -> cmp { class: flow }
